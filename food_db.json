@@ -2284,6 +2284,25 @@
    "precision": "estimated",
    "source": "星巴克中国大杯(Grande 473ml)全脂热拿铁官方约190kcal推算",
    "note": "整杯473ml约190kcal（P13 F10 C15 钠150）；中杯355ml约143kcal；超大杯592ml约238kcal。糖为乳糖，游离糖0"
+  },
+  "百奇草莓味": {
+   "name": "百奇草莓味",
+   "alias": [
+    "百奇",
+    "Pocky草莓",
+    "格力高百奇"
+   ],
+   "per100g": {
+    "kcal": 452,
+    "protein": 9.7,
+    "fat": 19.7,
+    "carb": 50.0
+   },
+   "sodium": 217,
+   "free_sugar": 12.0,
+   "precision": "verified",
+   "source": "用户 2026-12-01 提供包装（每份35g/24根=662kJ）",
+   "note": "每份35g（24根）=158kcal；1根约1.46g；糖为添加糖"
   }
  }
 }

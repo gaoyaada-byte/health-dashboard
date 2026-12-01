@@ -1,0 +1,2289 @@
+{
+ "meta": {
+  "desc": "Ada健康管理-本地食物热量库(脚本food.py调用)",
+  "source": "中国食物成分表(第6版) + 用户确认值",
+  "updated": "2026-10-21",
+  "precision_legend": {
+   "standard": "权威数据库通用值",
+   "verified": "用户确认的精确值",
+   "estimated": "估算值,仅供参考"
+  }
+ },
+ "foods": {
+  "米饭": {
+   "name": "米饭(熟)",
+   "alias": [
+    "白米饭",
+    "米饭",
+    "大米饭"
+   ],
+   "per100g": {
+    "kcal": 116,
+    "protein": 2.6,
+    "fat": 0.3,
+    "carb": 25.9
+   },
+   "units": {
+    "碗": 150
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 2,
+   "free_sugar": 0
+  },
+  "糙米饭": {
+   "name": "糙米饭(熟)",
+   "alias": [
+    "糙米"
+   ],
+   "per100g": {
+    "kcal": 112,
+    "protein": 2.8,
+    "fat": 0.9,
+    "carb": 23.0
+   },
+   "units": {
+    "碗": 150
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 5,
+   "free_sugar": 0
+  },
+  "白粥": {
+   "name": "白粥",
+   "alias": [
+    "粥",
+    "大米粥",
+    "稀饭"
+   ],
+   "per100g": {
+    "kcal": 46,
+    "protein": 1.1,
+    "fat": 0.3,
+    "carb": 9.9
+   },
+   "units": {
+    "碗": 250
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 2,
+   "free_sugar": 0
+  },
+  "馒头": {
+   "name": "馒头",
+   "alias": [
+    "馍"
+   ],
+   "per100g": {
+    "kcal": 223,
+    "protein": 7.0,
+    "fat": 1.1,
+    "carb": 47.0
+   },
+   "units": {
+    "个": 100
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 165,
+   "free_sugar": 0
+  },
+  "面条": {
+   "name": "面条(熟)",
+   "alias": [
+    "面",
+    "煮面",
+    "汤面"
+   ],
+   "per100g": {
+    "kcal": 109,
+    "protein": 2.7,
+    "fat": 0.2,
+    "carb": 24.3
+   },
+   "units": {
+    "碗": 200
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 157,
+   "free_sugar": 0
+  },
+  "甜玉米": {
+   "name": "甜玉米(可食部)",
+   "alias": [
+    "玉米",
+    "玉米棒",
+    "水果玉米"
+   ],
+   "per100g": {
+    "kcal": 112,
+    "protein": 4.0,
+    "fat": 1.2,
+    "carb": 22.8
+   },
+   "edible_ratio": 0.65,
+   "note": "带芯重量×0.65=可食部（用户2026-10-28更正，原按0.55）",
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 3,
+   "free_sugar": 0
+  },
+  "红薯": {
+   "name": "红薯",
+   "alias": [
+    "地瓜",
+    "番薯",
+    "烤红薯"
+   ],
+   "per100g": {
+    "kcal": 86,
+    "protein": 1.6,
+    "fat": 0.2,
+    "carb": 20.1
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 28,
+   "free_sugar": 0
+  },
+  "土豆": {
+   "name": "土豆(生)",
+   "alias": [
+    "马铃薯",
+    "洋芋"
+   ],
+   "per100g": {
+    "kcal": 77,
+    "protein": 2.0,
+    "fat": 0.2,
+    "carb": 17.2
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 3,
+   "free_sugar": 0
+  },
+  "山药": {
+   "name": "山药",
+   "alias": [
+    "淮山"
+   ],
+   "per100g": {
+    "kcal": 57,
+    "protein": 1.9,
+    "fat": 0.2,
+    "carb": 12.4
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 19,
+   "free_sugar": 0
+  },
+  "芋头": {
+   "name": "芋头",
+   "alias": [],
+   "per100g": {
+    "kcal": 79,
+    "protein": 2.2,
+    "fat": 0.2,
+    "carb": 18.1
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 33,
+   "free_sugar": 0
+  },
+  "鸡蛋黄": {
+   "name": "鸡蛋黄",
+   "alias": [
+    "蛋黄"
+   ],
+   "per100g": {
+    "kcal": 328,
+    "protein": 15.2,
+    "fat": 28.2,
+    "carb": 3.4
+   },
+   "units": {
+    "个": 17
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 41,
+   "free_sugar": 0
+  },
+  "牛奶": {
+   "name": "牛奶(全脂)",
+   "alias": [
+    "全脂奶",
+    "纯牛奶"
+   ],
+   "per100g": {
+    "kcal": 65,
+    "protein": 3.3,
+    "fat": 3.6,
+    "carb": 4.9
+   },
+   "units": {
+    "杯": 250,
+    "盒": 250
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 37,
+   "free_sugar": 0
+  },
+  "脱脂牛奶": {
+   "name": "脱脂牛奶",
+   "alias": [
+    "脱脂奶"
+   ],
+   "per100g": {
+    "kcal": 33,
+    "protein": 3.4,
+    "fat": 0.3,
+    "carb": 5.0
+   },
+   "units": {
+    "杯": 250
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 42,
+   "free_sugar": 0
+  },
+  "豆浆": {
+   "name": "豆浆(自制无糖)",
+   "alias": [
+    "无糖豆浆"
+   ],
+   "per100g": {
+    "kcal": 16,
+    "protein": 1.8,
+    "fat": 0.7,
+    "carb": 1.1
+   },
+   "units": {
+    "杯": 300
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 3,
+   "free_sugar": 0
+  },
+  "北豆腐": {
+   "name": "北豆腐(老豆腐)",
+   "alias": [
+    "豆腐",
+    "老豆腐"
+   ],
+   "per100g": {
+    "kcal": 98,
+    "protein": 12.2,
+    "fat": 4.8,
+    "carb": 2.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 7,
+   "free_sugar": 0
+  },
+  "嫩豆腐": {
+   "name": "嫩豆腐(南豆腐)",
+   "alias": [
+    "南豆腐",
+    "内酯豆腐"
+   ],
+   "per100g": {
+    "kcal": 87,
+    "protein": 6.2,
+    "fat": 2.5,
+    "carb": 4.8
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 6,
+   "free_sugar": 0
+  },
+  "豆干": {
+   "name": "豆干",
+   "alias": [
+    "香干",
+    "豆腐干"
+   ],
+   "per100g": {
+    "kcal": 140,
+    "protein": 16.2,
+    "fat": 3.6,
+    "carb": 11.5
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 329,
+   "free_sugar": 0
+  },
+  "鸡胸肉": {
+   "name": "鸡胸肉(生)",
+   "alias": [
+    "鸡胸",
+    "鸡脯肉"
+   ],
+   "per100g": {
+    "kcal": 133,
+    "protein": 19.4,
+    "fat": 5.0,
+    "carb": 2.5
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 63,
+   "free_sugar": 0
+  },
+  "瘦猪肉": {
+   "name": "瘦猪肉",
+   "alias": [
+    "猪瘦肉",
+    "瘦肉"
+   ],
+   "per100g": {
+    "kcal": 143,
+    "protein": 20.3,
+    "fat": 6.2,
+    "carb": 1.5
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 58,
+   "free_sugar": 0
+  },
+  "五花肉": {
+   "name": "五花肉",
+   "alias": [
+    "猪五花"
+   ],
+   "per100g": {
+    "kcal": 508,
+    "protein": 7.7,
+    "fat": 53.0,
+    "carb": 2.4
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 59,
+   "free_sugar": 0
+  },
+  "瘦牛肉": {
+   "name": "瘦牛肉",
+   "alias": [
+    "牛肉",
+    "牛瘦肉"
+   ],
+   "per100g": {
+    "kcal": 106,
+    "protein": 20.2,
+    "fat": 2.3,
+    "carb": 1.2
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 53,
+   "free_sugar": 0
+  },
+  "牛腩": {
+   "name": "牛腩",
+   "alias": [],
+   "per100g": {
+    "kcal": 332,
+    "protein": 17.1,
+    "fat": 29.3,
+    "carb": 0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 60,
+   "free_sugar": 0
+  },
+  "羊肉": {
+   "name": "羊肉(瘦)",
+   "alias": [
+    "瘦羊肉"
+   ],
+   "per100g": {
+    "kcal": 118,
+    "protein": 20.5,
+    "fat": 3.9,
+    "carb": 0.2
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 69,
+   "free_sugar": 0
+  },
+  "鸭肉": {
+   "name": "鸭肉",
+   "alias": [],
+   "per100g": {
+    "kcal": 240,
+    "protein": 15.5,
+    "fat": 19.7,
+    "carb": 0.2
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 69,
+   "free_sugar": 0
+  },
+  "鲈鱼": {
+   "name": "鲈鱼",
+   "alias": [],
+   "per100g": {
+    "kcal": 105,
+    "protein": 18.6,
+    "fat": 3.4,
+    "carb": 0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 144,
+   "free_sugar": 0
+  },
+  "带鱼": {
+   "name": "带鱼",
+   "alias": [],
+   "per100g": {
+    "kcal": 127,
+    "protein": 17.7,
+    "fat": 4.9,
+    "carb": 3.1
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 150,
+   "free_sugar": 0
+  },
+  "基围虾": {
+   "name": "基围虾",
+   "alias": [
+    "虾",
+    "白灼虾",
+    "虾仁"
+   ],
+   "per100g": {
+    "kcal": 101,
+    "protein": 18.2,
+    "fat": 1.4,
+    "carb": 3.9
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 172,
+   "free_sugar": 0
+  },
+  "西兰花": {
+   "name": "西兰花",
+   "alias": [
+    "西蓝花",
+    "青花菜"
+   ],
+   "per100g": {
+    "kcal": 34,
+    "protein": 2.8,
+    "fat": 0.4,
+    "carb": 6.6
+   },
+   "precision": "standard",
+   "source": "USDA",
+   "sodium": 33,
+   "free_sugar": 0
+  },
+  "娃娃菜": {
+   "name": "娃娃菜",
+   "alias": [],
+   "per100g": {
+    "kcal": 15,
+    "protein": 1.1,
+    "fat": 0.2,
+    "carb": 2.4
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 30,
+   "free_sugar": 0
+  },
+  "大白菜": {
+   "name": "大白菜",
+   "alias": [
+    "白菜"
+   ],
+   "per100g": {
+    "kcal": 17,
+    "protein": 1.5,
+    "fat": 0.1,
+    "carb": 3.2
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 57,
+   "free_sugar": 0
+  },
+  "青菜": {
+   "name": "青菜(小白菜)",
+   "alias": [
+    "小白菜",
+    "上海青",
+    "油菜"
+   ],
+   "per100g": {
+    "kcal": 15,
+    "protein": 1.5,
+    "fat": 0.3,
+    "carb": 2.7
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 60,
+   "free_sugar": 0
+  },
+  "菠菜": {
+   "name": "菠菜",
+   "alias": [],
+   "per100g": {
+    "kcal": 28,
+    "protein": 2.6,
+    "fat": 0.3,
+    "carb": 4.5
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 85,
+   "free_sugar": 0
+  },
+  "生菜": {
+   "name": "生菜",
+   "alias": [],
+   "per100g": {
+    "kcal": 15,
+    "protein": 1.3,
+    "fat": 0.3,
+    "carb": 2.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 32,
+   "free_sugar": 0
+  },
+  "油麦菜": {
+   "name": "油麦菜",
+   "alias": [],
+   "per100g": {
+    "kcal": 15,
+    "protein": 1.4,
+    "fat": 0.4,
+    "carb": 2.1
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 80,
+   "free_sugar": 0
+  },
+  "黄瓜": {
+   "name": "黄瓜",
+   "alias": [],
+   "per100g": {
+    "kcal": 16,
+    "protein": 0.8,
+    "fat": 0.2,
+    "carb": 2.9
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 5,
+   "free_sugar": 0
+  },
+  "番茄": {
+   "name": "番茄",
+   "alias": [
+    "西红柿"
+   ],
+   "per100g": {
+    "kcal": 20,
+    "protein": 0.9,
+    "fat": 0.2,
+    "carb": 4.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 5,
+   "free_sugar": 0
+  },
+  "平菇": {
+   "name": "平菇",
+   "alias": [],
+   "per100g": {
+    "kcal": 20,
+    "protein": 1.9,
+    "fat": 0.3,
+    "carb": 4.6
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 3,
+   "free_sugar": 0
+  },
+  "香菇": {
+   "name": "香菇",
+   "alias": [
+    "冬菇"
+   ],
+   "per100g": {
+    "kcal": 26,
+    "protein": 2.2,
+    "fat": 0.3,
+    "carb": 5.2
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 3,
+   "free_sugar": 0
+  },
+  "金针菇": {
+   "name": "金针菇",
+   "alias": [],
+   "per100g": {
+    "kcal": 32,
+    "protein": 2.4,
+    "fat": 0.4,
+    "carb": 6.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 4,
+   "free_sugar": 0
+  },
+  "胡萝卜": {
+   "name": "胡萝卜",
+   "alias": [],
+   "per100g": {
+    "kcal": 39,
+    "protein": 1.0,
+    "fat": 0.2,
+    "carb": 8.8
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 71,
+   "free_sugar": 0
+  },
+  "青椒": {
+   "name": "青椒",
+   "alias": [
+    "柿子椒",
+    "彩椒"
+   ],
+   "per100g": {
+    "kcal": 22,
+    "protein": 1.4,
+    "fat": 0.3,
+    "carb": 5.4
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 3,
+   "free_sugar": 0
+  },
+  "茄子": {
+   "name": "茄子",
+   "alias": [],
+   "per100g": {
+    "kcal": 23,
+    "protein": 1.1,
+    "fat": 0.2,
+    "carb": 4.9
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 6,
+   "free_sugar": 0
+  },
+  "豆角": {
+   "name": "豆角",
+   "alias": [
+    "四季豆",
+    "豇豆"
+   ],
+   "per100g": {
+    "kcal": 30,
+    "protein": 2.5,
+    "fat": 0.2,
+    "carb": 5.7
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 4,
+   "free_sugar": 0
+  },
+  "白萝卜": {
+   "name": "白萝卜",
+   "alias": [
+    "萝卜"
+   ],
+   "per100g": {
+    "kcal": 21,
+    "protein": 0.9,
+    "fat": 0.1,
+    "carb": 5.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 62,
+   "free_sugar": 0
+  },
+  "冬瓜": {
+   "name": "冬瓜",
+   "alias": [],
+   "per100g": {
+    "kcal": 11,
+    "protein": 0.4,
+    "fat": 0.2,
+    "carb": 2.6
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 2,
+   "free_sugar": 0
+  },
+  "海带": {
+   "name": "海带(鲜)",
+   "alias": [],
+   "per100g": {
+    "kcal": 13,
+    "protein": 1.2,
+    "fat": 0.1,
+    "carb": 2.1
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 107,
+   "free_sugar": 0
+  },
+  "木耳": {
+   "name": "木耳(泡发)",
+   "alias": [
+    "黑木耳"
+   ],
+   "per100g": {
+    "kcal": 27,
+    "protein": 1.5,
+    "fat": 0.2,
+    "carb": 6.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 48,
+   "free_sugar": 0
+  },
+  "苹果": {
+   "name": "苹果",
+   "alias": [],
+   "per100g": {
+    "kcal": 54,
+    "protein": 0.2,
+    "fat": 0.2,
+    "carb": 13.5
+   },
+   "units": {
+    "个": 200
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 1,
+   "free_sugar": 0
+  },
+  "香蕉": {
+   "name": "香蕉",
+   "alias": [],
+   "per100g": {
+    "kcal": 93,
+    "protein": 1.4,
+    "fat": 0.2,
+    "carb": 22.0
+   },
+   "units": {
+    "根": 120
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 1,
+   "free_sugar": 0
+  },
+  "橙子": {
+   "name": "橙子",
+   "alias": [
+    "橙"
+   ],
+   "per100g": {
+    "kcal": 48,
+    "protein": 0.8,
+    "fat": 0.2,
+    "carb": 11.1
+   },
+   "units": {
+    "个": 200
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 1,
+   "free_sugar": 0
+  },
+  "蓝莓": {
+   "name": "蓝莓",
+   "alias": [],
+   "per100g": {
+    "kcal": 57,
+    "protein": 0.7,
+    "fat": 0.3,
+    "carb": 14.5
+   },
+   "precision": "standard",
+   "source": "USDA",
+   "sodium": 1,
+   "free_sugar": 0
+  },
+  "西瓜": {
+   "name": "西瓜",
+   "alias": [],
+   "per100g": {
+    "kcal": 31,
+    "protein": 0.6,
+    "fat": 0.1,
+    "carb": 7.9
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 3,
+   "free_sugar": 0
+  },
+  "葡萄": {
+   "name": "葡萄",
+   "alias": [
+    "提子"
+   ],
+   "per100g": {
+    "kcal": 45,
+    "protein": 0.5,
+    "fat": 0.2,
+    "carb": 10.3
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 2,
+   "free_sugar": 0
+  },
+  "猕猴桃": {
+   "name": "猕猴桃",
+   "alias": [
+    "奇异果"
+   ],
+   "per100g": {
+    "kcal": 61,
+    "protein": 0.8,
+    "fat": 0.6,
+    "carb": 14.5
+   },
+   "units": {
+    "个": 100
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 3,
+   "free_sugar": 0
+  },
+  "草莓": {
+   "name": "草莓",
+   "alias": [],
+   "per100g": {
+    "kcal": 32,
+    "protein": 1.0,
+    "fat": 0.2,
+    "carb": 7.1
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 4,
+   "free_sugar": 0
+  },
+  "梨": {
+   "name": "梨",
+   "alias": [],
+   "per100g": {
+    "kcal": 51,
+    "protein": 0.4,
+    "fat": 0.2,
+    "carb": 13.3
+   },
+   "units": {
+    "个": 200
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 2,
+   "free_sugar": 0,
+   "note": "每100g为可食部（皮可吃，去核去籽）。整颗梨可食率约82%，例：整颗122g → 可食部约100g"
+  },
+  "牛油果": {
+   "name": "牛油果",
+   "alias": [
+    "鳄梨"
+   ],
+   "per100g": {
+    "kcal": 171,
+    "protein": 2.0,
+    "fat": 15.3,
+    "carb": 7.4
+   },
+   "units": {
+    "个": 150
+   },
+   "precision": "standard",
+   "source": "USDA",
+   "sodium": 7,
+   "free_sugar": 0
+  },
+  "食用油": {
+   "name": "食用油",
+   "alias": [
+    "油",
+    "植物油",
+    "花生油",
+    "菜籽油"
+   ],
+   "per100g": {
+    "kcal": 899,
+    "protein": 0,
+    "fat": 99.9,
+    "carb": 0
+   },
+   "units": {
+    "勺": 10
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 0,
+   "free_sugar": 0
+  },
+  "生抽": {
+   "name": "生抽/酱油",
+   "alias": [
+    "酱油",
+    "老抽"
+   ],
+   "per100g": {
+    "kcal": 60,
+    "protein": 5.6,
+    "fat": 0.1,
+    "carb": 10.1
+   },
+   "units": {
+    "勺": 10
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 6000,
+   "free_sugar": 5
+  },
+  "白砂糖": {
+   "name": "白砂糖",
+   "alias": [
+    "糖",
+    "白糖"
+   ],
+   "per100g": {
+    "kcal": 400,
+    "protein": 0,
+    "fat": 0,
+    "carb": 99.9
+   },
+   "units": {
+    "勺": 10
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 1,
+   "free_sugar": 99.9
+  },
+  "蜂蜜": {
+   "name": "蜂蜜",
+   "alias": [],
+   "per100g": {
+    "kcal": 321,
+    "protein": 0.4,
+    "fat": 1.9,
+    "carb": 75.6
+   },
+   "units": {
+    "勺": 15
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "sodium": 4,
+   "free_sugar": 75.6
+  },
+  "贝贝南瓜": {
+   "name": "贝贝南瓜",
+   "alias": [
+    "小南瓜",
+    "贝贝"
+   ],
+   "per100g": {
+    "kcal": 93.0,
+    "protein": 1.5,
+    "fat": 0.3,
+    "carb": 21.3
+   },
+   "units": {},
+   "precision": "standard",
+   "source": "人民网/央视网营养科数据",
+   "note": "人民网/央视网营养科数据,高淀粉南瓜",
+   "sodium": 1,
+   "free_sugar": 0
+  },
+  "鸡油饭": {
+   "name": "鸡油饭",
+   "alias": [
+    "鸡油米饭",
+    "香饭",
+    "油饭",
+    "鸡油饭(干爽)",
+    "干爽鸡油饭"
+   ],
+   "per100g": {
+    "kcal": 140,
+    "protein": 2.6,
+    "fat": 3.0,
+    "carb": 25.7
+   },
+   "units": {},
+   "precision": "estimated",
+   "source": "白饭(中国食物成分表116kcal) + 约2.5g油（干爽不油版）",
+   "note": "默认按用户实际吃法「干爽不油」：140kcal/100g P2.6 F3.0 C25.7。若备注「正常油/偏油」则按一般做法 185kcal/100g(P5.5 F8.0 C23.0) 计",
+   "sodium": 300,
+   "free_sugar": 0
+  },
+  "柚子": {
+   "name": "柚子",
+   "alias": [
+    "柚子肉",
+    "文旦",
+    "西柚"
+   ],
+   "per100g": {
+    "kcal": 42.0,
+    "protein": 0.8,
+    "fat": 0.2,
+    "carb": 9.5
+   },
+   "units": {},
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "note": "中国食物成分表",
+   "sodium": 1,
+   "free_sugar": 0
+  },
+  "脆柿": {
+   "name": "脆柿",
+   "alias": [
+    "脆柿",
+    "甜柿",
+    "硬柿",
+    "脆柿子",
+    "柿子"
+   ],
+   "per100g": {
+    "kcal": 62.0,
+    "protein": 0.5,
+    "fat": 0.2,
+    "carb": 16.5
+   },
+   "units": {},
+   "precision": "standard",
+   "source": "台湾食药署食品营养成分资料库(牛心柿,别名含脆柿)",
+   "note": "脆甜柿类;不同品种约62-80kcal/100g,取官方牛心柿值",
+   "sodium": 1,
+   "free_sugar": 0
+  },
+  "牛排": {
+   "name": "牛排",
+   "alias": [
+    "牛排",
+    "西冷",
+    "菲力",
+    "肋眼",
+    "煎牛排",
+    "沙朗"
+   ],
+   "per100g": {
+    "kcal": 206.0,
+    "protein": 27.0,
+    "fat": 10.0,
+    "carb": 0.0
+   },
+   "units": {},
+   "precision": "standard",
+   "source": "USDA FoodData Central（熟牛排）",
+   "note": "⚠️ 通用值，按西冷/眼肉这类带脂肪的部位（206kcal/100g、脂肪10g）。菲力/牛里脊请用「牛里脊(菲力)」条目（143kcal/100g）",
+   "sodium": 58,
+   "free_sugar": 0
+  },
+  "紫甘蓝": {
+   "name": "紫甘蓝",
+   "alias": [
+    "紫甘蓝",
+    "紫包菜",
+    "紫洋白菜",
+    "红甘蓝"
+   ],
+   "per100g": {
+    "kcal": 25.0,
+    "protein": 1.4,
+    "fat": 0.2,
+    "carb": 6.2
+   },
+   "units": {},
+   "precision": "standard",
+   "source": "中国食物成分表/国内多家营养库一致",
+   "note": "生食；每100g约25kcal，花青素高",
+   "sodium": 27,
+   "free_sugar": 0
+  },
+  "白切鸡(去皮)": {
+   "name": "白切鸡(去皮)",
+   "alias": [
+    "白切鸡",
+    "白斩鸡",
+    "白切鸡去皮",
+    "白斩鸡去皮",
+    "文昌鸡",
+    "清远鸡",
+    "海南鸡"
+   ],
+   "per100g": {
+    "kcal": 165.0,
+    "protein": 25.0,
+    "fat": 6.5,
+    "carb": 0.0
+   },
+   "units": {},
+   "precision": "standard",
+   "source": "检索:百度营养库去皮白切鸡160-200kcal;USDA去皮鸡胸166;中国食物成分表鸡145(带皮)",
+   "note": "去皮熟制165kcal/100g。⚠️白切鸡通常带骨称重：带皮带骨→纯肉≈×0.55（中国食物成分表鸡食部63%去骨含皮，再扣皮约12%）例：200g带骨≈110g纯肉；带皮约200kcal/100g",
+   "edible_ratio": 0.55,
+   "sodium": 60,
+   "free_sugar": 0
+  },
+  "荞麦面(熟)": {
+   "name": "荞麦面(熟)",
+   "alias": [
+    "荞麦面",
+    "荞麦面条",
+    "soba",
+    "荞麦冷面"
+   ],
+   "per100g": {
+    "kcal": 99,
+    "protein": 5.1,
+    "fat": 0.1,
+    "carb": 21.4
+   },
+   "units": {},
+   "precision": "standard",
+   "source": "USDA FoodData Central（荞麦面，煮熟）",
+   "note": "熟重；生荞麦面约340kcal/100g，煮后吸水约3.4倍",
+   "sodium": 30,
+   "free_sugar": 0
+  },
+  "莴笋": {
+   "name": "莴笋",
+   "alias": [
+    "莴笋",
+    "青笋",
+    "莴苣",
+    "莴笋丝"
+   ],
+   "per100g": {
+    "kcal": 15,
+    "protein": 1.0,
+    "fat": 0.1,
+    "carb": 2.8
+   },
+   "units": {},
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "note": "生重；低热量高水分",
+   "sodium": 37,
+   "free_sugar": 0
+  },
+  "鸡蛋": {
+   "name": "鸡蛋(全蛋, 水煮/蒸)",
+   "alias": [
+    "全蛋",
+    "水煮蛋",
+    "鸡蛋"
+   ],
+   "per100g": {
+    "kcal": 150,
+    "protein": 13.0,
+    "fat": 10.0,
+    "carb": 1.2
+   },
+   "units": {
+    "个": 50
+   },
+   "precision": "standard",
+   "source": "中国食物成分表（1个鸡蛋50g≈75kcal、1个蛋白30g≈17kcal）",
+   "note": "用户2026-10-25更新：1个约50g=75kcal",
+   "sodium": 131,
+   "free_sugar": 0
+  },
+  "鸡蛋白": {
+   "name": "鸡蛋白(水煮)",
+   "alias": [
+    "蛋白",
+    "水煮蛋白"
+   ],
+   "per100g": {
+    "kcal": 57,
+    "protein": 12.0,
+    "fat": 0.2,
+    "carb": 0.5
+   },
+   "units": {
+    "个": 30
+   },
+   "precision": "standard",
+   "source": "中国食物成分表（1个鸡蛋50g≈75kcal、1个蛋白30g≈17kcal）",
+   "note": "用户2026-10-25更新：1个约30g=17kcal",
+   "sodium": 166,
+   "free_sugar": 0
+  },
+  "木瓜": {
+   "name": "木瓜",
+   "alias": [
+    "番木瓜",
+    "青木瓜"
+   ],
+   "per100g": {
+    "kcal": 30,
+    "protein": 0.4,
+    "fat": 0.1,
+    "carb": 7.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表（番木瓜）",
+   "note": "每100g 30kcal；膳食纤维约0.8g",
+   "sodium": 8,
+   "free_sugar": 0
+  },
+  "粉丝(干)": {
+   "name": "粉丝(干)",
+   "alias": [
+    "粉丝",
+    "粉条",
+    "龙口粉丝",
+    "红薯粉",
+    "红薯粉条",
+    "红薯粉丝"
+   ],
+   "per100g": {
+    "kcal": 335,
+    "protein": 0.8,
+    "fat": 0.2,
+    "carb": 83.7
+   },
+   "precision": "standard",
+   "source": "中国食物成分表（粉丝，干）",
+   "note": "干重口径。绿豆粉丝约335kcal/100g，红薯粉条约338kcal/100g，差别可忽略。泡发/煮熟后吸水约3倍，约100kcal/100g，记录时按泡发后的重量折算",
+   "sodium": 10,
+   "free_sugar": 0
+  },
+  "千张": {
+   "name": "千张",
+   "alias": [
+    "豆腐皮",
+    "百叶",
+    "干豆腐"
+   ],
+   "per100g": {
+    "kcal": 262,
+    "protein": 24.5,
+    "fat": 16.0,
+    "carb": 5.5
+   },
+   "precision": "standard",
+   "source": "中国食物成分表（豆腐皮）",
+   "note": "高蛋白豆制品，蛋白密度很高；凉拌/汤里都常见",
+   "sodium": 26,
+   "free_sugar": 0
+  },
+  "冬枣": {
+   "name": "冬枣",
+   "alias": [
+    "鲜枣",
+    "脆枣"
+   ],
+   "per100g": {
+    "kcal": 122,
+    "protein": 1.1,
+    "fat": 0.3,
+    "carb": 30.5
+   },
+   "precision": "standard",
+   "source": "中国食物成分表（鲜枣）",
+   "note": "1颗带核约18g，可食部约15g",
+   "sodium": 1,
+   "free_sugar": 0
+  },
+  "绿豆芽": {
+   "name": "绿豆芽",
+   "alias": [
+    "豆芽",
+    "银芽"
+   ],
+   "per100g": {
+    "kcal": 18,
+    "protein": 2.1,
+    "fat": 0.1,
+    "carb": 2.9
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "note": "热量很低的蔬菜，炒制油量才是关键",
+   "sodium": 5,
+   "free_sugar": 0
+  },
+  "包菜": {
+   "name": "包菜",
+   "alias": [
+    "卷心菜",
+    "圆白菜",
+    "洋白菜"
+   ],
+   "per100g": {
+    "kcal": 24,
+    "protein": 1.5,
+    "fat": 0.2,
+    "carb": 4.6
+   },
+   "precision": "standard",
+   "source": "中国食物成分表（结球甘蓝）",
+   "note": "干锅做法油很大，过水吃可省不少热量",
+   "sodium": 27,
+   "free_sugar": 0
+  },
+  "奇亚籽": {
+   "name": "奇亚籽",
+   "alias": [
+    "chia",
+    "奇亚子"
+   ],
+   "per100g": {
+    "kcal": 486,
+    "protein": 16.5,
+    "fat": 30.7,
+    "carb": 42.1
+   },
+   "precision": "standard",
+   "source": "USDA FoodData Central",
+   "note": "脂肪以omega-3为主，膳食纤维很高（约34g/100g）；一次5g约24kcal",
+   "sodium": 16,
+   "free_sugar": 0
+  },
+  "生可可粉": {
+   "name": "生可可粉",
+   "alias": [
+    "可可粉",
+    "无糖可可粉",
+    "cacao"
+   ],
+   "per100g": {
+    "kcal": 228,
+    "protein": 19.6,
+    "fat": 13.7,
+    "carb": 57.9
+   },
+   "precision": "standard",
+   "source": "USDA（无糖可可粉）",
+   "note": "注意不是含糖可可饮品粉；3g约7kcal",
+   "sodium": 21,
+   "free_sugar": 0
+  },
+  "整粒燕麦片": {
+   "name": "整粒燕麦片",
+   "alias": [
+    "麦德龙整粒燕麦片",
+    "整粒燕麦",
+    "原粒燕麦片",
+    "老式燕麦"
+   ],
+   "per100g": {
+    "kcal": 375,
+    "protein": 13.0,
+    "fat": 7.0,
+    "carb": 60.0
+   },
+   "precision": "standard",
+   "source": "USDA / 常见整粒压片燕麦成分值",
+   "note": "整粒压片（rolled oats），非即食。纤维约10g/100g，比即食燕麦高、升糖更慢；需煮或久泡",
+   "sodium": 4,
+   "free_sugar": 0
+  },
+  "去皮鸡腿肉": {
+   "name": "去皮鸡腿肉",
+   "alias": [
+    "鸡腿肉",
+    "鸡腿(去皮)"
+   ],
+   "per100g": {
+    "kcal": 146,
+    "protein": 19.5,
+    "fat": 7.0,
+    "carb": 0.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表（鸡腿，去皮）",
+   "note": "带皮鸡腿约181kcal/100g，去皮后降到146；蛋白密度高、脂肪中等",
+   "sodium": 64,
+   "free_sugar": 0
+  },
+  "芹菜": {
+   "name": "芹菜",
+   "alias": [
+    "芹菜茎",
+    "西芹"
+   ],
+   "per100g": {
+    "kcal": 20,
+    "protein": 1.2,
+    "fat": 0.2,
+    "carb": 4.5
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "note": "热量很低，钾含量较高",
+   "sodium": 73,
+   "free_sugar": 0
+  },
+  "油条": {
+   "name": "油条",
+   "alias": [
+    "香油条",
+    "周再德香油条"
+   ],
+   "per100g": {
+    "kcal": 386,
+    "protein": 6.9,
+    "fat": 17.6,
+    "carb": 51.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "note": "油炸面食，脂肪高；1根约30-50g",
+   "sodium": 585,
+   "free_sugar": 0
+  },
+  "红菜苔": {
+   "name": "红菜苔",
+   "alias": [
+    "菜苔",
+    "紫菜薹"
+   ],
+   "per100g": {
+    "kcal": 25,
+    "protein": 2.0,
+    "fat": 0.2,
+    "carb": 4.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "note": "原料值；炒制后整道菜约60kcal/100g",
+   "sodium": 30,
+   "free_sugar": 0
+  },
+  "牛肋条": {
+   "name": "牛肋条",
+   "alias": [
+    "牛腩",
+    "牛肋"
+   ],
+   "per100g": {
+    "kcal": 310,
+    "protein": 17.0,
+    "fat": 26.0,
+    "carb": 0.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表（牛腩）",
+   "note": "脂肪很高；炖后部分脂肪溶入汤，只吃肉的按约260kcal/100g",
+   "sodium": 55,
+   "free_sugar": 0
+  },
+  "干噎酸奶": {
+   "name": "干噎酸奶",
+   "alias": [
+    "过滤酸奶",
+    "浓缩酸奶",
+    "希腊酸奶(过滤)",
+    "太牛干噎酸奶",
+    "冷萃希腊干噎酸奶",
+    "太牛"
+   ],
+   "per100g": {
+    "kcal": 221,
+    "protein": 11.9,
+    "fat": 14.3,
+    "carb": 11.3
+   },
+   "sodium": 21,
+   "free_sugar": 0,
+   "precision": "verified",
+   "source": "用户 2026-11-25 提供包装（太牛 冷萃希腊干噎酸奶，924kJ/100g）",
+   "note": "⚠️ 脂肪很高（14.3g/100g）所以热量 221kcal，不是低卡酸奶；乳清滤掉后蛋白浓缩到 11.9g。旧估值 140kcal/100g 偏低 58%"
+  },
+  "力诚蟹柳棒": {
+   "name": "力诚蟹柳棒",
+   "alias": [
+    "力诚蟹柳",
+    "蟹柳棒",
+    "蟹足棒"
+   ],
+   "per100g": {
+    "kcal": 145,
+    "protein": 11.3,
+    "fat": 4.3,
+    "carb": 15.0
+   },
+   "precision": "verified",
+   "source": "fatsecret 力诚蟹柳品牌数据（2026-11-09 查证）",
+   "note": "鱼糜+淀粉制品，不是真蟹肉；钠约1200mg/100g",
+   "sodium": 1200,
+   "free_sugar": 5
+  },
+  "番薯干": {
+   "name": "番薯干",
+   "alias": [
+    "地瓜干",
+    "红薯干",
+    "方林富番薯干"
+   ],
+   "per100g": {
+    "kcal": 340,
+    "protein": 2.0,
+    "fat": 0.5,
+    "carb": 82.0
+   },
+   "precision": "standard",
+   "source": "脱水红薯（中国食物成分表推算）",
+   "note": "脱水浓缩，热量约为鲜红薯4倍；糖分也高度浓缩",
+   "sodium": 20,
+   "free_sugar": 0
+  },
+  "菜心": {
+   "name": "菜心",
+   "alias": [
+    "广东菜心",
+    "菜薹"
+   ],
+   "per100g": {
+    "kcal": 15,
+    "protein": 1.5,
+    "fat": 0.2,
+    "carb": 2.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "note": "白灼无油时用此值；炒制需另加油",
+   "sodium": 26,
+   "free_sugar": 0
+  },
+  "腊肠": {
+   "name": "腊肠",
+   "alias": [
+    "广式腊肠",
+    "香肠"
+   ],
+   "per100g": {
+    "kcal": 508,
+    "protein": 22.0,
+    "fat": 40.0,
+    "carb": 15.0
+   },
+   "precision": "standard",
+   "source": "中国食物成分表（广式腊肠）",
+   "note": "脂肪和钠都很高，20g就有8g脂肪",
+   "sodium": 1400,
+   "free_sugar": 15
+  },
+  "腌萝卜": {
+   "name": "腌萝卜",
+   "alias": [
+    "萝卜干",
+    "咸萝卜"
+   ],
+   "per100g": {
+    "kcal": 20,
+    "protein": 1.0,
+    "fat": 0.1,
+    "carb": 4.5
+   },
+   "precision": "standard",
+   "source": "中国食物成分表（腌萝卜）",
+   "note": "热量低但钠高",
+   "sodium": 1500,
+   "free_sugar": 2
+  },
+  "甜菜根粉": {
+   "name": "甜菜根粉",
+   "alias": [
+    "甜菜粉",
+    "beetroot"
+   ],
+   "per100g": {
+    "kcal": 350,
+    "protein": 12.0,
+    "fat": 2.0,
+    "carb": 76.0
+   },
+   "precision": "standard",
+   "source": "USDA（甜菜根粉，脱水）",
+   "note": "脱水浓缩，糖分占比高；5g约18kcal",
+   "sodium": 100,
+   "free_sugar": 0
+  },
+  "瑞幸乳酸菌美式": {
+   "name": "瑞幸乳酸菌美式",
+   "alias": [
+    "乳酸菌美式",
+    "活菌吸管"
+   ],
+   "per100g": {
+    "kcal": 24,
+    "protein": 0.4,
+    "fat": 0.3,
+    "carb": 4.9
+   },
+   "precision": "verified",
+   "source": "瑞幸官方 2026-11 查证",
+   "note": "大杯(450ml)不另外加糖约108kcal；超大杯(596ml)约131kcal。热量主要来自乳酸菌原液糖分",
+   "sodium": 40,
+   "free_sugar": 4.4
+  },
+  "虾仁": {
+   "name": "虾仁",
+   "alias": [
+    "冻虾仁",
+    "虾仁(生)"
+   ],
+   "per100g": {
+    "kcal": 90,
+    "protein": 18.0,
+    "fat": 1.0,
+    "carb": 1.0
+   },
+   "sodium": 150,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（虾仁，生）",
+   "note": "生重口径。煮熟会失水变轻（约-20%），但营养总量不变——按生重算热量即可"
+  },
+  "毛毛菜": {
+   "name": "毛毛菜",
+   "alias": [
+    "毛毛菜(生)"
+   ],
+   "per100g": {
+    "kcal": 15,
+    "protein": 1.5,
+    "fat": 0.2,
+    "carb": 2.0
+   },
+   "sodium": 38,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（小白菜类）",
+   "note": "原料值；炒制需加油（约2g/80g）"
+  },
+  "全麦吐司": {
+   "name": "全麦吐司",
+   "alias": [
+    "吐司",
+    "全麦面包",
+    "吐司芯"
+   ],
+   "per100g": {
+    "kcal": 250,
+    "protein": 9.0,
+    "fat": 3.5,
+    "carb": 45.0
+   },
+   "sodium": 400,
+   "free_sugar": 4,
+   "precision": "standard",
+   "source": "中国食物成分表（全麦面包）",
+   "note": "「吐司芯」指去掉吐司边的中间部分；带边的话热量略高"
+  },
+  "巧克力酱": {
+   "name": "巧克力酱",
+   "alias": [
+    "悬溺巧克力酱",
+    "可可酱"
+   ],
+   "per100g": {
+    "kcal": 279,
+    "protein": 2.1,
+    "fat": 1.1,
+    "carb": 65.1
+   },
+   "sodium": 72,
+   "free_sugar": 49.7,
+   "precision": "standard",
+   "source": "中国食物成分表（巧克力酱）",
+   "note": "糖含量极高（49.7g/100g），10g就有5g游离糖"
+  },
+  "鱼仔鱼块": {
+   "name": "鱼仔鱼块",
+   "alias": [
+    "熟食鱼仔",
+    "鱼干块",
+    "辣油鱼仔"
+   ],
+   "per100g": {
+    "kcal": 450,
+    "protein": 30.0,
+    "fat": 35.0,
+    "carb": 5.0
+   },
+   "sodium": 2000,
+   "free_sugar": 3,
+   "precision": "estimated",
+   "source": "按「油炸+辣油拌鱼干」常见值估算",
+   "note": "油炸又拌辣油，脂肪和钠都很高；30g就有10.5g脂肪、600mg钠"
+  },
+  "薯条": {
+   "name": "薯条",
+   "alias": [
+    "炸薯条",
+    "fries"
+   ],
+   "per100g": {
+    "kcal": 300,
+    "protein": 3.4,
+    "fat": 14.5,
+    "carb": 39.0
+   },
+   "sodium": 200,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（炸薯条）",
+   "note": "油炸，脂肪高；一根约9g=27kcal"
+  },
+  "火龙果": {
+   "name": "火龙果",
+   "alias": [
+    "白心火龙果",
+    "红心火龙果"
+   ],
+   "per100g": {
+    "kcal": 55,
+    "protein": 1.1,
+    "fat": 0.2,
+    "carb": 13.3
+   },
+   "sodium": 2,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "note": "天然糖，不算游离糖"
+  },
+  "哈密瓜": {
+   "name": "哈密瓜",
+   "alias": [
+    "甜瓜",
+    "网纹瓜"
+   ],
+   "per100g": {
+    "kcal": 34,
+    "protein": 0.8,
+    "fat": 0.2,
+    "carb": 7.9
+   },
+   "sodium": 17,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "note": "天然糖，不算游离糖"
+  },
+  "芒果": {
+   "name": "芒果",
+   "alias": [
+    "台农芒",
+    "小台芒"
+   ],
+   "per100g": {
+    "kcal": 60,
+    "protein": 0.8,
+    "fat": 0.4,
+    "carb": 15.0
+   },
+   "sodium": 3,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "USDA（芒果，可食部）",
+   "note": "天然糖，不算游离糖"
+  },
+  "椰子鸡肉": {
+   "name": "椰子鸡肉",
+   "alias": [
+    "椰子鸡",
+    "椰子鸡鸡肉"
+   ],
+   "per100g": {
+    "kcal": 160,
+    "protein": 24.0,
+    "fat": 6.0,
+    "carb": 0.0
+   },
+   "sodium": 70,
+   "free_sugar": 0,
+   "precision": "estimated",
+   "source": "椰子鸡清汤煮鸡肉（去皮）常见值",
+   "note": "椰子鸡是清汤锅，汤底有椰汁但肉本身接近白切鸡；带皮吃脂肪会高一倍"
+  },
+  "鲜米粉": {
+   "name": "鲜米粉",
+   "alias": [
+    "湿米粉",
+    "新鲜米粉",
+    "河粉(鲜)"
+   ],
+   "per100g": {
+    "kcal": 130,
+    "protein": 1.0,
+    "fat": 0.2,
+    "carb": 28.4
+   },
+   "sodium": 12,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（米粉，湿）",
+   "note": "⚠️ 湿米粉130kcal/100g，干米粉335——差2.5倍，记录时一定要问清是煮前湿重还是干重"
+  },
+  "灯笼椒酱": {
+   "name": "灯笼椒酱",
+   "alias": [
+    "剁椒酱",
+    "灯笼辣椒酱"
+   ],
+   "per100g": {
+    "kcal": 200,
+    "protein": 3.3,
+    "fat": 10.0,
+    "carb": 20.0
+   },
+   "sodium": 3300,
+   "free_sugar": 7,
+   "precision": "estimated",
+   "source": "剁椒类酱料常见值",
+   "note": "钠极高（约3300mg/100g），一勺15g就有500mg"
+  },
+  "糯米饭": {
+   "name": "糯米饭",
+   "alias": [
+    "糯米(熟)",
+    "熟糯米饭"
+   ],
+   "per100g": {
+    "kcal": 145,
+    "protein": 2.6,
+    "fat": 0.3,
+    "carb": 31.0
+   },
+   "sodium": 2,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（糯米，蒸熟）",
+   "note": "比白米饭(116)热量高，糯米支链淀粉多、升糖快；一坨约30g=44kcal"
+  },
+  "泡菜": {
+   "name": "泡菜",
+   "alias": [
+    "辣白菜",
+    "韩国泡菜",
+    "kimchi"
+   ],
+   "per100g": {
+    "kcal": 60,
+    "protein": 2.0,
+    "fat": 0.5,
+    "carb": 10.0
+   },
+   "sodium": 1300,
+   "free_sugar": 1.5,
+   "precision": "standard",
+   "source": "中国食物成分表（辣白菜）",
+   "note": "钠极高（约1300mg/100g），30g就有400mg；热量低但别当蔬菜吃"
+  },
+  "黄豆芽": {
+   "name": "黄豆芽",
+   "alias": [
+    "大豆芽"
+   ],
+   "per100g": {
+    "kcal": 47,
+    "protein": 4.5,
+    "fat": 1.6,
+    "carb": 4.5
+   },
+   "sodium": 7,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表",
+   "note": "比绿豆芽蛋白高"
+  },
+  "巴旦木拿铁": {
+   "name": "巴旦木拿铁",
+   "alias": [
+    "杏仁拿铁",
+    "almond latte",
+    "星巴克巴旦木拿铁"
+   ],
+   "per100g": {
+    "kcal": 42,
+    "protein": 0.5,
+    "fat": 3.0,
+    "carb": 3.3
+   },
+   "sodium": 22,
+   "free_sugar": 0.8,
+   "precision": "estimated",
+   "source": "按星巴克巴旦木奶约55kcal/100ml估算",
+   "note": "超大杯(590ml)约250kcal；「无糖」只表示不加糖浆，巴旦木奶自带糖仍在"
+  },
+  "板栗(熟)": {
+   "name": "板栗(熟)",
+   "alias": [
+    "板栗",
+    "栗子",
+    "即食板栗仁"
+   ],
+   "per100g": {
+    "kcal": 214,
+    "protein": 4.8,
+    "fat": 1.5,
+    "carb": 46.0
+   },
+   "sodium": 5,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（栗子，熟）",
+   "note": "碳水高但升糖比米饭低（含抗性淀粉）；即食款常加糖，按5g/100g游离糖另算"
+  },
+  "芝麻焙煎汁": {
+   "name": "芝麻焙煎汁",
+   "alias": [
+    "芝麻沙拉汁",
+    "焙煎芝麻酱",
+    "日式芝麻汁"
+   ],
+   "per100g": {
+    "kcal": 400,
+    "protein": 5.0,
+    "fat": 35.0,
+    "carb": 15.0
+   },
+   "sodium": 3000,
+   "free_sugar": 6,
+   "precision": "estimated",
+   "source": "日式芝麻沙拉汁常见值",
+   "note": "脂肪和钠都高，10g就有3.5g脂肪、300mg钠；沙拉别多浇"
+  },
+  "牛里脊(菲力)": {
+   "name": "牛里脊(菲力)",
+   "alias": [
+    "菲力",
+    "菲力牛排",
+    "牛里脊",
+    "tenderloin"
+   ],
+   "per100g": {
+    "kcal": 143,
+    "protein": 22.0,
+    "fat": 4.5,
+    "carb": 0.0
+   },
+   "sodium": 60,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（牛里脊，生）",
+   "note": "⚠️ 牛肉最瘦的部位，143kcal/100g、脂肪仅4.5g。不要用「牛排」通用值(206kcal/100g)——那是西冷/眼肉"
+  },
+  "澳白拿铁": {
+   "name": "澳白拿铁",
+   "alias": [
+    "澳白",
+    "flat white",
+    "馥芮白",
+    "Manner澳白"
+   ],
+   "per100g": {
+    "kcal": 54,
+    "protein": 2.7,
+    "fat": 2.9,
+    "carb": 4.0
+   },
+   "sodium": 38,
+   "free_sugar": 0,
+   "precision": "estimated",
+   "source": "全脂鲜奶澳白常见值（牛奶约200ml/杯）",
+   "note": "240ml杯约130kcal；热量几乎全来自全脂奶，乳糖不计游离糖。换低脂奶约100kcal"
+  },
+  "黑虎虾": {
+   "name": "黑虎虾",
+   "alias": [
+    "老虎虾",
+    "黑虎虾仁"
+   ],
+   "per100g": {
+    "kcal": 100,
+    "protein": 19.0,
+    "fat": 1.2,
+    "carb": 0.5
+   },
+   "sodium": 172,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（对虾类）",
+   "note": "⚠️ 出肉率约55%（带壳350g → 可食部约193g）。用户规则：没说「虾仁」的虾一律按带壳计"
+  },
+  "肉松": {
+   "name": "肉松",
+   "alias": [
+    "猪肉松",
+    "肉松绒"
+   ],
+   "per100g": {
+    "kcal": 400,
+    "protein": 40.0,
+    "fat": 16.0,
+    "carb": 28.0
+   },
+   "sodium": 1200,
+   "free_sugar": 10,
+   "precision": "standard",
+   "source": "中国食物成分表（猪肉松）",
+   "note": "蛋白极高但钠和糖都高（约1200mg钠、10g糖/100g）；做寿司/面包常用"
+  },
+  "大闸蟹": {
+   "name": "大闸蟹",
+   "alias": [
+    "河蟹",
+    "中华绒螯蟹",
+    "螃蟹"
+   ],
+   "per100g": {
+    "kcal": 95,
+    "protein": 17.5,
+    "fat": 2.6,
+    "carb": 2.3
+   },
+   "sodium": 260,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（河蟹）",
+   "note": "每100g为可食部（蟹肉+蟹黄）。带壳整只可食率约38%；3两(150g)一只→可食约57g"
+  },
+  "青花鱼": {
+   "name": "青花鱼",
+   "alias": [
+    "鲭鱼",
+    "鲐鱼"
+   ],
+   "per100g": {
+    "kcal": 200,
+    "protein": 19.0,
+    "fat": 14.0,
+    "carb": 0.0
+   },
+   "sodium": 80,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（鲐鱼）",
+   "note": "脂肪很高的海鱼，omega-3丰富；煎烤后热量密度高"
+  },
+  "蛏子": {
+   "name": "蛏子",
+   "alias": [
+    "缢蛏",
+    "竹蛏"
+   ],
+   "per100g": {
+    "kcal": 40,
+    "protein": 7.3,
+    "fat": 0.3,
+    "carb": 2.1
+   },
+   "sodium": 280,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（蛏）",
+   "note": "带壳可食率约45%"
+  },
+  "螺肉": {
+   "name": "螺肉",
+   "alias": [
+    "海螺",
+    "响螺"
+   ],
+   "per100g": {
+    "kcal": 90,
+    "protein": 16.0,
+    "fat": 1.4,
+    "carb": 2.0
+   },
+   "sodium": 600,
+   "free_sugar": 0,
+   "precision": "estimated",
+   "source": "常见海螺肉估算",
+   "note": "凉拌/酱油调味时钠很高"
+  },
+  "甜虾": {
+   "name": "甜虾",
+   "alias": [
+    "北极甜虾",
+    "甘虾"
+   ],
+   "per100g": {
+    "kcal": 90,
+    "protein": 18.0,
+    "fat": 1.2,
+    "carb": 1.0
+   },
+   "sodium": 150,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（虾类）",
+   "note": "刺身用的去壳小虾，6只约40g"
+  },
+  "虾仁(熟)": {
+   "name": "虾仁(熟)",
+   "alias": [
+    "熟虾仁",
+    "水煮虾仁"
+   ],
+   "per100g": {
+    "kcal": 100,
+    "protein": 18.9,
+    "fat": 1.0,
+    "carb": 1.0
+   },
+   "sodium": 150,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（虾仁，熟）",
+   "note": "熟重口径。生虾仁约90kcal/100g；无油煎不加烹饪油"
+  },
+  "榴莲": {
+   "name": "榴莲",
+   "alias": [
+    "榴莲肉",
+    "金枕头"
+   ],
+   "per100g": {
+    "kcal": 147,
+    "protein": 2.5,
+    "fat": 4.7,
+    "carb": 27.1
+   },
+   "sodium": 2,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（榴莲）",
+   "note": "热量和脂肪都高于一般水果；天然糖不计游离糖"
+  },
+  "炒板栗": {
+   "name": "炒板栗",
+   "alias": [
+    "糖炒栗子",
+    "烤板栗",
+    "炒栗子"
+   ],
+   "per100g": {
+    "kcal": 214,
+    "protein": 4.8,
+    "fat": 1.5,
+    "carb": 46.0
+   },
+   "sodium": 5,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "中国食物成分表（栗子，熟）",
+   "note": "一颗可食约9g；糖炒的会额外裹糖，游离糖按+3g/100g估"
+  },
+  "虾滑": {
+   "name": "虾滑",
+   "alias": [
+    "虾泥",
+    "手打虾滑"
+   ],
+   "per100g": {
+    "kcal": 130,
+    "protein": 10.0,
+    "fat": 3.0,
+    "carb": 13.0
+   },
+   "sodium": 500,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "虾滑（虾肉+淀粉+蛋清）常见值",
+   "note": "含淀粉和蛋清，所以碳水比纯虾高；火锅/麻辣烫常见，40g 一份约 52kcal"
+  },
+  "驴打滚": {
+   "name": "驴打滚",
+   "alias": [
+    "豆面糕",
+    "黄豆面驴打滚"
+   ],
+   "per100g": {
+    "kcal": 220,
+    "protein": 3.5,
+    "fat": 2.5,
+    "carb": 43.0
+   },
+   "sodium": 20,
+   "free_sugar": 8,
+   "precision": "standard",
+   "source": "北京传统小吃（糯米+豆沙+炒黄豆粉），无油做法",
+   "note": "⚠️ **无油**：糯米蒸熟裹炒黄豆粉，不加烹饪油。220kcal/100g，脂肪主要来自黄豆粉和豆沙。带油版本（炸/抹油）会到 300kcal 以上，记录时要问清"
+  },
+  "星巴克拿铁": {
+   "name": "星巴克拿铁",
+   "alias": [
+    "星巴克热拿铁",
+    "星巴克大杯拿铁",
+    "星巴克拿铁咖啡"
+   ],
+   "per100g": {
+    "kcal": 40.2,
+    "protein": 2.7,
+    "fat": 2.1,
+    "carb": 3.2
+   },
+   "sodium": 32,
+   "free_sugar": 0,
+   "precision": "estimated",
+   "source": "星巴克中国大杯(Grande 473ml)全脂热拿铁官方约190kcal推算",
+   "note": "整杯473ml约190kcal（P13 F10 C15 钠150）；中杯355ml约143kcal；超大杯592ml约238kcal。糖为乳糖，游离糖0"
+  }
+ }
+}

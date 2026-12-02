@@ -2819,6 +2819,7 @@ let lastRefresh = 0;
 let LAST_SYNC_OK = 0;      // 上次成功读到云端的时间
 let FAIL_READS = 0;        // 连续读云端失败次数（用于退避，别把 Gist API 打到限流）
 let BACKOFF_UNTIL = 0;     // 退避截止时间
+let LAST_SYNC_ERR = '';    // 上次同步失败的原因（显示在顶部提示条，让用户知道为什么同步不上）
 
 async function loadData() {
     // 1) 已开启云同步 → 云端是唯一真相（三端一致）
@@ -2916,7 +2917,9 @@ async function boot() {
     pushLocalOnlySuggestions();   // 本机独有的点评补推到云端（不阻塞渲染）
     const badge = document.getElementById('liveBadge');
     if (badge) {
-        badge.textContent = live ? '数据实时同步' : '离线模式（内嵌数据）';
+        // 带上时间：光写「数据实时同步」看不出数据是什么时候的，用户无法判断是不是最新的
+        const badgeTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+        badge.textContent = live ? '数据实时同步 · ' + badgeTime : '离线模式（内嵌数据）';
         badge.className = 'live-badge ' + (live ? 'on' : 'off');
     }
     // 自动刷新：原来 30 秒一次，对 Gist API 太频繁（一台设备每小时 120 次读），
@@ -3232,15 +3235,17 @@ async function flushToCloud(silent) {
     //    一推就把另一台设备刚录的记录整块抹掉（用户报过「手机上录了、本机没有」）。
     //    宁可这次不同步，也不能用可能过期的数据覆盖云端。
     if (!cloud || !cloud.records) {
+        LAST_SYNC_ERR = '读不到云端（网络或 Token 权限问题），这次没有上传，本机数据安全';
         console.warn('拉取云端失败，本次不同步（避免用本机可能过期的数据覆盖云端）');
-        if (!silent) updateSyncState('云端暂时读不到，这次没有上传（本机数据安全）');
+        if (!silent) updateSyncState(LAST_SYNC_ERR);
         return false;
     }
     const merged = cloudPayload(cloud);
     const lost = lostWholeDays(merged);
     if (lost.length) {
+        LAST_SYNC_ERR = '这次同步会让 ' + lost.join('、') + ' 整天消失，已被拦下（本机数据安全）';
         console.error('同步已中止：这次推送会让这些日期整天消失 →', lost);
-        updateSyncState('同步已中止：这次会丢掉 ' + lost.join('、') + ' 的全部记录，本机数据已保护，没有上传');
+        updateSyncState(LAST_SYNC_ERR);
         return false;
     }
     await gistWrite(merged);
@@ -3258,6 +3263,7 @@ async function flushToCloud(silent) {
     saveDirty();
     LOCAL = keep; saveLocal();
     DATA = merged;
+    LAST_SYNC_ERR = '';          // 成功了，清掉上次的失败原因
     LAST_SYNC_OK = Date.now();
     FAIL_READS = 0;
     BACKOFF_UNTIL = 0;
@@ -3329,9 +3335,20 @@ document.getElementById('pfSyncNow').addEventListener('click', async () => {
     if (!syncEnabled()) { updateSyncState('还没开启云同步，先点「连接云端」'); return; }
     updateSyncState('同步中…');
     try {
-        await flushToCloud(true);
-        updateSyncState('已同步 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }));
-    } catch (e) { updateSyncState(e.message); }
+        const ok = await flushToCloud(true);
+        // ⚠️ flushToCloud 失败时是 return false（不抛异常）：拉不到云端、或这次推送会丢一整天数据被拦下。
+        //    原来不管返回值一律显示「已同步」，于是「本机有 N 天记录还没同步」的黄条一直挂着，
+        //    用户以为同步成功了（真实反馈 2026-12-02）。
+        if (ok) {
+            updateSyncState('已同步 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }));
+        } else {
+            updateSyncState('同步没完成 —— 原因看页面顶部的提示条（读不到云端 / 这次会丢数据被拦下）');
+        }
+        updateSyncBadge();
+        renderStorageDiag();
+    } catch (e) {
+        updateSyncState('同步失败：' + (e && e.message ? e.message : e));
+    }
 });
 document.getElementById('pfSyncOff').addEventListener('click', () => {
     setGHToken(''); setGistId('');
@@ -3887,11 +3904,16 @@ function updateSyncBadge() {
             '<span style="font-size:12px;opacity:.85;">去「我的」→ 填 GitHub Token → 点「连接云端」（不用手抄 Gist ID，会自动找到）</span>';
         return;
     }
-    // ③ 已开启但有未同步记录 → 黄色 + 导出
+    // ③ 已开启但有未同步记录 → 黄色 + 失败原因 + 导出
+    // 光说「还没同步」用户不知道卡在哪，把上次失败的具体原因也写出来（2026-12-02 反馈）
     el.style.display = 'flex';
     el.className = 'qm-sync';
-    el.innerHTML = `<span>本机有 <b>${ds.length}</b> 天记录还没同步（${ds.join('、')}）</span>
-        <button id="syncExport" class="qm-btn ghost small">导出并复制</button>`;
+    const reasonLine = LAST_SYNC_ERR
+        ? `<span style="font-size:12px;opacity:.9;">上次同步失败：<b>${LAST_SYNC_ERR}</b></span>`
+        : `<span style="font-size:12px;opacity:.85;">点「我的 → 立即同步」重试</span>`;
+    el.innerHTML = `<span>本机有 <b>${ds.length}</b> 天记录还没同步（${ds.join('、')}）</span>`
+        + reasonLine
+        + `<button id="syncExport" class="qm-btn ghost small">导出并复制</button>`;
     const btn = document.getElementById('syncExport');
     if (btn) btn.addEventListener('click', () => {
         const txt = JSON.stringify({ local_records: LOCAL }, null, 2);

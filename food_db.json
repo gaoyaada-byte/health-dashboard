@@ -2303,6 +2303,25 @@
    "precision": "verified",
    "source": "用户 2026-12-01 提供包装（每份35g/24根=662kJ）",
    "note": "每份35g（24根）=158kcal；1根约1.46g；糖为添加糖"
+  },
+  "西梅干": {
+   "name": "西梅干",
+   "alias": [
+    "西梅",
+    "prune",
+    "加州西梅"
+   ],
+   "per100g": {
+    "kcal": 240,
+    "protein": 2.5,
+    "fat": 0.4,
+    "carb": 63.9
+   },
+   "sodium": 2,
+   "free_sugar": 0,
+   "precision": "standard",
+   "source": "USDA（西梅干，无添加糖）",
+   "note": "1颗约8g；脱水浓缩，碳水高但纤维也高（约7g/100g）；无添加糖，天然糖不计游离糖"
   }
  }
 }

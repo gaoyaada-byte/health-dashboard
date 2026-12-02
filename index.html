@@ -3102,7 +3102,14 @@ async function ghApi(path, opts) {
         let hint = '';
         if (res.status === 401) hint = '（Token 无效或已过期）';
         else if (res.status === 403) hint = '（Token 权限不足，生成时要勾选 gist）';
-        else if (res.status === 404) hint = '（Gist 不存在，或 Token 无权访问）';
+        else if (res.status === 404) {
+            // 写操作（PATCH/POST）返回 404 基本只有一种原因：Token 没有 gist 权限。
+            // 读（GET）能成功、写却 404，说明这个 Token 只有 repo 权限 ——
+            // 用户为了部署 GitHub Pages 生成 repo token 时踩过这个坑（2026-12-02）。
+            hint = (opts.method === 'PATCH' || opts.method === 'POST')
+                ? '（Token 没有 gist 写权限 —— 去 github.com/settings/tokens 重新生成，repo 和 gist 两个都要勾）'
+                : '（Gist 不存在，或 Token 无权访问）';
+        }
         throw new Error('GitHub ' + res.status + hint + (t ? ' ' + t.slice(0, 120) : ''));
     }
     return res.json();

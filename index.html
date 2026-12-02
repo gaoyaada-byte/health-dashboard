@@ -702,6 +702,10 @@
                 <span class="hint">生成时只勾选 <b>gist</b> 权限即可。只存本机浏览器。</span></div>
             <div class="form-item"><label>Gist ID</label><input type="text" id="pf_gistid" placeholder="留空即可 —— 会自动找到你已有的云端数据">
                 <span class="hint" id="pf_sync_state"></span></div>
+            <!-- 本机存储自检：手机上「刷新后配置没了」时，看这一行就知道是浏览器不存还是别的原因 -->
+            <div class="form-item"><label>本机存储（诊断）</label>
+                <div id="storageDiag" style="font-size:12px;line-height:1.7;padding:8px 10px;border-radius:8px;background:#f6f8f7;"></div>
+                <span class="hint">配置（Token / API Key / 记录）都靠浏览器本地存储保存。这里显示它到底能不能存住。</span></div>
             <div class="form-item"><label>补齐历史点评</label>
                 <button class="btn ghost" id="sugBatch" style="font-size:12px;padding:6px 12px;">补齐最近 7 天点评</button>
                 <span class="hint">给最近 7 天里「还没有当前版本点评」的日子各生成一次。点后会先弹确认框，告诉你调几次、约多少钱；已有当前版本的日子会自动跳过，不重复花钱。</span></div>
@@ -2856,6 +2860,8 @@ async function boot() {
     try { fillProfileForm(); } catch (e) {}
     try { updateKeyHint(); } catch (e) {}
     try { updateSyncBadge(); } catch (e) {}
+    // 启动就自检本机存储：手机上「刷新后配置没了」时，这一行能直接看出原因
+    try { renderStorageDiag(); } catch (e) {}
     // 恢复「本机改过但还没推上云」的日期清单（刷新后不能丢，否则数据永远推不上去）
     try { loadDirty(); } catch (e) {}
 
@@ -2904,7 +2910,19 @@ const MEAL_CN = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack:
 
 // ---- DeepSeek API Key：只存本机浏览器，绝不写进页面源码 ----
 function getDSKey() { try { return localStorage.getItem('ada_dskey') || ''; } catch (e) { return ''; } }
-function setDSKey(k) { try { localStorage.setItem('ada_dskey', k || ''); } catch (e) {} }
+
+// ★ 写入后立刻回读校验。
+// 有些手机浏览器（无痕模式、微信/钉钉内嵌 WebView、开了「阻止所有 Cookie」）
+// 的 localStorage.setItem 会**静默失败** —— 不抛异常，但下次读就是空。
+// 原来的写法 try{setItem}catch{} 把这种情况完全吞掉了，
+// 用户看到「已保存」，一刷新配置就没了（真实反馈）。
+function setItemVerified(key, val) {
+    try {
+        localStorage.setItem(key, val);
+        return localStorage.getItem(key) === String(val);   // 回读确认
+    } catch (e) { return false; }
+}
+function setDSKey(k) { return setItemVerified('ada_dskey', k || ''); }
 function maskKey(k) { return k ? k.slice(0, 5) + '····' + k.slice(-4) : ''; }
 // 本地存储是否可用（无痕模式 / 容器隔离会失败）
 function lsAvailable() {
@@ -2947,10 +2965,38 @@ function updateKeyHint() {
 // ===================== 云同步（GitHub Gist，三端自动同步） =====================
 const GIST_FILE = 'ada_health.json';
 function getGHToken() { try { return localStorage.getItem('ada_ghtoken') || ''; } catch (e) { return ''; } }
-function setGHToken(v) { try { localStorage.setItem('ada_ghtoken', v || ''); } catch (e) {} }
+function setGHToken(v) { return setItemVerified('ada_ghtoken', v || ''); }
 function getGistId() { try { return localStorage.getItem('ada_gistid') || ''; } catch (e) { return ''; } }
-function setGistId(v) { try { localStorage.setItem('ada_gistid', v || ''); } catch (e) {} }
+function setGistId(v) { return setItemVerified('ada_gistid', v || ''); }
 function syncEnabled() { return !!(getGHToken() && getGistId()); }
+
+// 本机存储自检：把「能不能存住」直接显示出来，不用猜。
+// 场景：手机刷新后配置丢失 → 看这里就知道是浏览器不存（无痕/WebView）还是别的原因。
+function renderStorageDiag() {
+    const el = document.getElementById('storageDiag');
+    if (!el) return;
+    const can = lsAvailable();
+    const tok = getGHToken(), gid = getGistId(), dsk = getDSKey();
+    let writeOk = false;
+    if (can) {
+        // 真的写一次再读回来，而不是只看有没有抛异常
+        writeOk = setItemVerified('__probe', 'ok-' + Date.now());
+        try { localStorage.removeItem('__probe'); } catch (e) {}
+    }
+    const dot = (ok) => ok ? '🟢' : '🔴';
+    const rows = [];
+    rows.push(`${dot(can)} 本地存储可用：<b>${can ? '是' : '否（浏览器禁用）'}</b>`);
+    if (can) rows.push(`${dot(writeOk)} 写入后能读回：<b>${writeOk ? '是' : '否（存不住！）'}</b>`);
+    rows.push(`${dot(!!tok)} GitHub Token：${tok ? '已存（' + tok.slice(0, 7) + '…' + tok.slice(-4) + '）' : '未存'}`);
+    rows.push(`${dot(!!gid)} Gist ID：${gid || '未存'}`);
+    rows.push(`${dot(!!dsk)} DeepSeek Key：${dsk ? '已存（' + maskKey(dsk) + '）' : '未存'}`);
+    if (!can || !writeOk) {
+        rows.push('<span style="color:#C0392B;">这台浏览器存不住配置。常见原因：①无痕/隐私浏览 ②微信或钉钉内嵌浏览器 ③Safari「阻止所有 Cookie」开启。换系统自带浏览器（Safari / Chrome）重新打开这个地址即可。</span>');
+    } else if (!tok || !gid) {
+        rows.push('<span style="color:#C6661F;">存储正常，只是还没填 Token / Gist ID。填完点「保存配置」。</span>');
+    }
+    el.innerHTML = rows.join('<br>');
+}
 
 async function ghApi(path, opts) {
     opts = opts || {};
@@ -3144,7 +3190,11 @@ async function findExistingGist() {
 async function initCloud() {
     const token = (document.getElementById('pf_ghtoken').value || '').trim();
     if (!token) { updateSyncState('先填 GitHub Token'); return; }
-    setGHToken(token);
+    if (!setGHToken(token)) {
+        updateSyncState('Token 没存住（浏览器拒绝本地存储），刷新后会丢。看「本机存储（诊断）」那一行。');
+        renderStorageDiag();
+        return;
+    }
     updateSyncState('正在连接云端…');
     try {
         let id = (document.getElementById('pf_gistid').value || '').trim() || getGistId();
@@ -4325,11 +4375,20 @@ document.getElementById('qmPhotoFile').addEventListener('change', async (ev) => 
 
 // ===================== 底部技术配置：保存 =====================
 document.getElementById('cfgSave').addEventListener('click', () => {
-    setDSKey((document.getElementById('pf_dskey').value || '').trim());
-    setGHToken((document.getElementById('pf_ghtoken').value || '').trim());
-    setGistId((document.getElementById('pf_gistid').value || '').trim());
+    const okKey = setDSKey((document.getElementById('pf_dskey').value || '').trim());
+    const okTok = setGHToken((document.getElementById('pf_ghtoken').value || '').trim());
+    const okGid = setGistId((document.getElementById('pf_gistid').value || '').trim());
     updateKeyHint(); updateSyncState(); updateSyncBadge();
+    renderStorageDiag();
     const el = document.getElementById('pf_sync_state');
+    // 写入回读失败 → 明确告诉用户「没存住」，而不是假装成功（刷新后配置消失的根因）
+    if (!okTok || !okGid) {
+        if (el) {
+            el.innerHTML = '<b style="color:#C0392B;">没存住！</b>这台浏览器拒绝保存配置，刷新后就会丢。'
+                + '看下面「本机存储（诊断）」那一行。通常是：无痕浏览 / 微信钉钉内嵌浏览器 / 阻止所有 Cookie。';
+        }
+        return;
+    }
     if (el && !syncEnabled()) {
         el.textContent = getDSKey()
             ? '配置已保存（API Key 已存；云同步未开启 —— 填 Token 后点「连接云端」）'

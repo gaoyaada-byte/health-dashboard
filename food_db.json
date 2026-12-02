@@ -2322,6 +2322,24 @@
    "precision": "standard",
    "source": "USDA（西梅干，无添加糖）",
    "note": "1颗约8g；脱水浓缩，碳水高但纤维也高（约7g/100g）；无添加糖，天然糖不计游离糖"
+  },
+  "千岛酱": {
+   "name": "千岛酱",
+   "alias": [
+    "千岛沙拉酱",
+    "thousand island"
+   ],
+   "per100g": {
+    "kcal": 450,
+    "protein": 1.0,
+    "fat": 40.0,
+    "carb": 14.0
+   },
+   "sodium": 700,
+   "free_sugar": 10.0,
+   "precision": "standard",
+   "source": "中国食物成分表（千岛酱/沙拉酱类）",
+   "note": "脂肪极高（40g/100g），一满勺15g就有6g脂肪；含添加糖约10g/100g"
   }
  }
 }

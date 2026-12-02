@@ -3174,9 +3174,13 @@ function cloudPayload(cloud) {
     cloudRecs.forEach(r => { if (r && r.date) byDate[r.date] = r; });
     Object.keys(LOCAL).forEach(d => {
         const c = byDate[d];
-        if (!c) { byDate[d] = LOCAL[d]; return; }              // ① 云端没有 → 本机
-        if (DIRTY.has(d)) { byDate[d] = LOCAL[d]; return; }     // ② 本机明确改过 → 本机
-        byDate[d] = mergeRecord(LOCAL[d], c);                   // ③ 按餐次合并
+        if (!c) { byDate[d] = LOCAL[d]; return; }              // 云端没有 → 用本机
+        // ★ 一律按餐次合并，**不能整条覆盖**。
+        //   真实事故：手机端脚本崩溃时录的运动只存在本机，而本机那份 12-02 缺午餐，
+        //   一点「立即同步」就把云端的午餐整块冲掉了。
+        //   取舍：宁可「用户删掉的项可能被云端补回来」，也绝不「把云端已有的数据冲掉」。
+        //   误删可以手动再删一次，数据丢了就得翻 Gist 历史。
+        byDate[d] = mergeRecord(LOCAL[d], c);
     });
     const records = Object.keys(byDate).sort().map(d => byDate[d]);
 

@@ -740,6 +740,17 @@ window.addEventListener('error', function (ev) {
 window.__EMBEDDED_DATA__ = {"profile": {}, "records": [], "custom_foods": {}, "suggestions": {}, "api_log": []};
 let DATA = window.__EMBEDDED_DATA__;
 
+// ⚠️ 这两个必须**在脚本最顶部声明**。
+// 原来 FOOD_DB 声明在 3300+ 行、CUSTOM_FOODS 在 3335 行，而 findFoodDef()（2170 行）
+// 会用到它们。只要 findFoodDef 在声明执行前被调用（boot 早期的 fillProfileForm →
+// updateProfilePreview 就会走到），就会抛
+//   ReferenceError: Cannot access 'CUSTOM_FOODS' before initialization
+// 这个错误会中断整个脚本，导致后面的「填充 Token / Gist ID」「云同步」全部不执行 ——
+// 用户看到的就是「配置填了但一刷新就没了、提示 gist 缺失」（真实故障 2026-12-02）。
+// 用 let 声明的变量有 TDZ（暂时性死区），所以声明位置必须在使用之前。
+let FOOD_DB = null;        // 基础食物库（food_db.json，权威成分表）
+let CUSTOM_FOODS = {};     // 自定义食物库（云端 custom_foods + 本机）
+
 // ===== 本机记录覆盖层 =====
 // 公网页面是静态托管，写不回 data.json。所以"网页里直接记录"的数据先存本机 localStorage，
 // 按日期覆盖 data.json 的同一天记录；导出后可交给 AI 助手合并回 data.json。
@@ -3322,7 +3333,7 @@ document.getElementById('pfSyncOff').addEventListener('click', () => {
 updateSyncState();
 
 // ---- 食物库：作为 LLM 上下文，保证热量准确 ----
-let FOOD_DB = null;
+// FOOD_DB 已在脚本顶部声明（避免 findFoodDef 先用到时抛 TDZ）
 async function loadFoodDb() {
     if (FOOD_DB) return FOOD_DB;
     try {
@@ -3332,7 +3343,7 @@ async function loadFoodDb() {
     return FOOD_DB;
 }
 // ---- 自定义食物（拍照识别营养表录入），存本机 + 云端，三端共享 ----
-let CUSTOM_FOODS = {};
+// CUSTOM_FOODS 已在脚本顶部声明（避免 findFoodDef 先用到时抛 TDZ）
 function loadCustomFoods() {
     try { CUSTOM_FOODS = JSON.parse(localStorage.getItem('ada_foods') || '{}') || {}; } catch (e) { CUSTOM_FOODS = {}; }
     if (DATA && DATA.custom_foods) CUSTOM_FOODS = Object.assign({}, CUSTOM_FOODS, DATA.custom_foods);

@@ -1103,7 +1103,10 @@ function suggestCombo(pLeft, fLeft, cLeft, calLeft, mode) {
     if (!(calLeft > 60)) return null;
     const snack = mode === 'snack';
     const r10 = v => Math.max(0, Math.round(v / 10) * 10);
-    const P = snack ? COMBO_SNACK.protein : COMBO_PROTEIN[0];
+    // 蛋白源：加餐固定无糖酸奶；正餐给**两种**（虾仁 / 鸡胸）二选一，让用户挑
+    // （用户 2026-12-02：晚餐建议要给 2 种肉的组合，虾+米饭or玉米，鸡胸+米饭or玉米）
+    const PList = snack ? [COMBO_SNACK.protein] : COMBO_PROTEIN.slice(0, 2);
+    const P = PList[0];
     let   C = snack ? COMBO_SNACK.carb    : COMBO_CARB[0];   // 碳水源按缺口动态选（见 ③）
     const V = COMBO_VEG;
     // 单餐份量上限，避免出现「虾仁 250g」这种不现实的量
@@ -1122,15 +1125,31 @@ function suggestCombo(pLeft, fLeft, cLeft, calLeft, mode) {
     // ① 蛋白源：按蛋白缺口算，但**要先扣掉蔬菜和主食自带的蛋白**
     //    ⚠️ 之前直接用 pLeft 全额算 → 虾仁按 24g 缺口给了 140g（蛋白 25g），
     //       再加上青菜 2.3g + 米饭 5.2g，合计 33g，比缺口多出 9g（用户指出过）
+    //    ⚠️ 之前只取 COMBO_PROTEIN[0]（永远虾仁），鸡胸/龙利鱼形同虚设。
+    //       用户 2026-12-02 要求：蛋白也给两种（虾仁 / 鸡胸），和主食一样二选一。
     if (pLeft > 6) {
         const vegP = V.p * (snack ? 0 : 150) / 100;                       // 蔬菜按150g预估
         const carbG0 = Math.min(capC, Math.max(0, cLeft) / (COMBO_CARB[0].c / 100));
         const carbP = snack ? 0 : COMBO_CARB[0].p * carbG0 / 100;         // 主食按缺口预估
         const pNeed = Math.max(0, pLeft - vegP - carbP);
-        let g = r10(pNeed / (P.p / 100));
-        const cap = Math.min(capP, r10(calLeft * 0.65 / (P.kcal / 100)));
-        if (g > cap) g = cap;
-        if (g >= minP) add(P.name, g, P);
+        // 每个蛋白源各自按缺口算克数（虾仁 18.2g蛋白/100g、鸡胸 24g/100g，克数会不同）
+        const popts = PList.map(x => {
+            let g = r10(pNeed / (x.p / 100));
+            const cap = Math.min(capP, r10(calLeft * 0.65 / (x.kcal / 100)));
+            if (g > cap) g = cap;
+            return { x, g };
+        }).filter(o => o.g >= minP);
+        if (popts.length) {
+            // 数值按第一个（虾仁）累加；换鸡胸的差异很小（蛋白+0.3g、脂肪+1.8g、碳水-5g），合计照用
+            const o0 = popts[0];
+            kcal += o0.g * o0.x.kcal / 100;
+            pp += o0.g * o0.x.p / 100;
+            cc += o0.g * o0.x.c / 100;
+            ff += o0.g * o0.x.f / 100;
+            parts.push(popts.length > 1
+                ? `蛋白二选一：${popts.map(o => `${o.x.dish} ${o.g}g`).join(' 或 ')}`
+                : `${o0.x.dish} ${o0.g}g`);
+        }
     }
     // ② 蔬菜（加餐不要）
     if (!snack) add(V.name, (calLeft - kcal) < 120 ? 100 : 150, V);
@@ -1409,7 +1428,7 @@ function sugSignature(rec, ctx) {
 }
 // 建议文案的「风格版本」：改了写法 / 提示词就 +1，让旧缓存自动作废。
 // ⚠️ 不加这个的话，改完文案风格用户仍会看到缓存里的旧版文案（曾被用户指出「又回到上个版本」）
-const SUG_VER = 12;   // 4：没问题的餐次只说「合理」两个字；新增「全天累计」判断行（单餐够≠全天够）
+const SUG_VER = 13;   // 13：晚餐建议改成「蛋白二选一（虾仁/鸡胸）+ 主食二选一（米饭/玉米）」
 
 // 缓存按「日期」存，并记下风格版本 + 当时的数据指纹（sig）。
 // ⚠️ 版本不符时**不要删**！那会丢掉用户已经付费生成过的内容（曾犯过这个错）。

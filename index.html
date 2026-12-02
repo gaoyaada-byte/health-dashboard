@@ -718,7 +718,9 @@
                 <button class="btn ghost" id="pfSyncInit">连接云端</button>
                 <button class="btn ghost" id="pfSyncNow">立即同步</button>
                 <button class="btn ghost" id="pfSyncOff">断开</button>
+                <button class="btn ghost" id="cfgMakeLink" title="把 Token 和 Gist ID 写进链接，存成书签，刷新也不会丢">生成免配置链接</button>
             </div>
+            <div id="cfgLinkBox" style="display:none;margin-top:8px;padding:10px;border-radius:8px;background:#f0f6ff;font-size:12px;line-height:1.7;"></div>
         </div>
     </details>
 </div>
@@ -2857,6 +2859,11 @@ async function boot() {
     // ⚠️ 先把「本机配置」（API Key / Token / Gist ID / 个人信息）填好，再去拉云端。
     // 原来是一开始就 await loadData()，云端一慢或超时，boot 卡住，
     // Key 输入框和提示停在初始空状态 —— 用户会以为「API 全空了」不得不重填（真实发生过）。
+    // ★ 最先做：如果链接里带了配置（#t=...&g=...），先读进内存。
+    //   这样即使浏览器完全存不住 localStorage，用带配置的链接打开也能正常用。
+    let hashCfg = false;
+    try { hashCfg = readCfgFromHash(); } catch (e) {}
+
     try { fillProfileForm(); } catch (e) {}
     try { updateKeyHint(); } catch (e) {}
     try { updateSyncBadge(); } catch (e) {}
@@ -2909,20 +2916,60 @@ const MEAL_KEYS = ['breakfast', 'lunch', 'dinner', 'snack'];
 const MEAL_CN = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '加餐' };
 
 // ---- DeepSeek API Key：只存本机浏览器，绝不写进页面源码 ----
-function getDSKey() { try { return localStorage.getItem('ada_dskey') || ''; } catch (e) { return ''; } }
+// ═══════════ 配置读取：localStorage 优先，内存兜底 ═══════════
+// 有些手机浏览器（无痕模式、微信/钉钉/QQ 内嵌 WebView、开了「阻止所有 Cookie」）
+// 的 localStorage **完全存不住** —— setItem 不报错，但一刷新就空。
+// 这时用「带配置的链接」打开（#t=token&g=gistid）也能正常用：
+// boot 时把 hash 里的值读进 MEM_CFG，本次会话一直有效，刷新也不丢。
+let MEM_CFG = {};
+
+function getCfg(key) {
+    let v = '';
+    try { v = localStorage.getItem(key) || ''; } catch (e) {}
+    return v || MEM_CFG[key] || '';
+}
+
+function getDSKey() { return getCfg('ada_dskey'); }
 
 // ★ 写入后立刻回读校验。
-// 有些手机浏览器（无痕模式、微信/钉钉内嵌 WebView、开了「阻止所有 Cookie」）
-// 的 localStorage.setItem 会**静默失败** —— 不抛异常，但下次读就是空。
-// 原来的写法 try{setItem}catch{} 把这种情况完全吞掉了，
+// 原来的写法 try{setItem}catch{} 把「静默失败」完全吞掉了，
 // 用户看到「已保存」，一刷新配置就没了（真实反馈）。
 function setItemVerified(key, val) {
+    MEM_CFG[key] = String(val);      // 先放内存，保证本次会话一定可用
     try {
         localStorage.setItem(key, val);
         return localStorage.getItem(key) === String(val);   // 回读确认
     } catch (e) { return false; }
 }
 function setDSKey(k) { return setItemVerified('ada_dskey', k || ''); }
+
+// 从 URL hash 读配置：#t=ghp_xxx&g=ac4384...&k=sk-xxx
+// 用「生成免配置链接」按钮产生，存成书签后每次打开自动生效，不依赖浏览器存储。
+function readCfgFromHash() {
+    const h = String(location.hash || '').replace(/^#/, '');
+    if (!h) return false;
+    const p = {};
+    h.split('&').forEach(kv => {
+        const i = kv.indexOf('=');
+        if (i > 0) p[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1));
+    });
+    let got = false;
+    if (p.t) { MEM_CFG['ada_ghtoken'] = p.t; try { localStorage.setItem('ada_ghtoken', p.t); } catch (e) {} got = true; }
+    if (p.g) { MEM_CFG['ada_gistid'] = p.g; try { localStorage.setItem('ada_gistid', p.g); } catch (e) {} got = true; }
+    if (p.k) { MEM_CFG['ada_dskey'] = p.k; try { localStorage.setItem('ada_dskey', p.k); } catch (e) {} got = true; }
+    return got;
+}
+
+// 生成带配置的链接（配置编码在 # 后面，不会发给服务器）
+function buildCfgLink() {
+    const parts = [];
+    const t = getGHToken(), g = getGistId(), k = getDSKey();
+    if (t) parts.push('t=' + encodeURIComponent(t));
+    if (g) parts.push('g=' + encodeURIComponent(g));
+    if (k) parts.push('k=' + encodeURIComponent(k));
+    if (!parts.length) return '';
+    return location.origin + location.pathname + '#' + parts.join('&');
+}
 function maskKey(k) { return k ? k.slice(0, 5) + '····' + k.slice(-4) : ''; }
 // 本地存储是否可用（无痕模式 / 容器隔离会失败）
 function lsAvailable() {
@@ -2964,9 +3011,9 @@ function updateKeyHint() {
 
 // ===================== 云同步（GitHub Gist，三端自动同步） =====================
 const GIST_FILE = 'ada_health.json';
-function getGHToken() { try { return localStorage.getItem('ada_ghtoken') || ''; } catch (e) { return ''; } }
+function getGHToken() { return getCfg('ada_ghtoken'); }
 function setGHToken(v) { return setItemVerified('ada_ghtoken', v || ''); }
-function getGistId() { try { return localStorage.getItem('ada_gistid') || ''; } catch (e) { return ''; } }
+function getGistId() { return getCfg('ada_gistid'); }
 function setGistId(v) { return setItemVerified('ada_gistid', v || ''); }
 function syncEnabled() { return !!(getGHToken() && getGistId()); }
 
@@ -4395,6 +4442,35 @@ document.getElementById('cfgSave').addEventListener('click', () => {
             : '已保存，但 DeepSeek API Key 是空的，AI 解析用不了';
     }
     renderApiLog();
+});
+
+// 生成免配置链接：把 Token / Gist ID / API Key 编码进 URL 的 # 后面。
+// 存成书签后，即使浏览器完全存不住 localStorage，每次点开也自动带上配置。
+document.getElementById('cfgMakeLink').addEventListener('click', () => {
+    const box = document.getElementById('cfgLinkBox');
+    const link = buildCfgLink();
+    box.style.display = 'block';
+    if (!link) {
+        box.innerHTML = '<b style="color:#C0392B;">先填好 GitHub Token 和 Gist ID，点「保存配置」后再点这里</b>';
+        return;
+    }
+    box.innerHTML = '<b>把下面这个链接存成书签</b>（长按地址栏 → 添加书签；或复制到备忘录/微信收藏）：'
+        + '<textarea readonly style="width:100%;height:64px;font-size:11px;margin-top:6px;padding:6px;border:1px solid #cfd8e3;border-radius:6px;box-sizing:border-box;">' + link + '</textarea>'
+        + '<div style="margin-top:6px;">以后用这个链接打开，配置自动生效 —— <b>刷新、关掉重开都不会丢</b>。</div>'
+        + '<div style="margin-top:4px;color:#C0392B;">⚠️ 链接里含 Token，只存在自己设备上，不要发给别人。想让它失效，去 GitHub 撤销这个 Token 即可。</div>'
+        + '<button class="btn ghost" id="cfgCopyLink" style="font-size:12px;padding:5px 10px;margin-top:6px;">复制链接</button>';
+    const cb = document.getElementById('cfgCopyLink');
+    if (cb) cb.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(link);
+            cb.textContent = '已复制';
+        } catch (e) {
+            const ta = box.querySelector('textarea');
+            if (ta) { ta.select(); ta.setSelectionRange(0, 99999); }
+            try { document.execCommand('copy'); cb.textContent = '已复制'; }
+            catch (e2) { cb.textContent = '请手动长按复制'; }
+        }
+    });
 });
 
 // 补齐最近 7 天点评（batchSuggest 内部会先弹确认框，告知调用次数与预估费用）

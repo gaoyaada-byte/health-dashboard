@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>诊断 · Orynel控卡</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 16px;
+    font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    background: #F5F7F6; color: #1F2A24;
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { font-size: 12px; color: #8A968F; margin-bottom: 16px; }
+  .card {
+    background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .card h2 { font-size: 13px; margin: 0 0 10px; color: #55635B; font-weight: 600; letter-spacing: .3px; }
+  .row { display: flex; gap: 8px; padding: 5px 0; font-size: 14px; align-items: flex-start; }
+  .ico { flex: none; width: 18px; }
+  .k { flex: none; width: 108px; color: #6B7A72; font-size: 13px; }
+  .v { flex: 1; word-break: break-all; font-size: 13px; }
+  .ok { color: #1F8A57; }
+  .bad { color: #C0392B; font-weight: 600; }
+  .warn { color: #C6661F; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  .verdict {
+    padding: 12px 14px; border-radius: 10px; font-size: 14px; line-height: 1.7; margin-bottom: 12px;
+  }
+  .verdict.bad { background: #FDEDEC; color: #922B21; }
+  .verdict.ok { background: #EAF7F0; color: #146B43; }
+  .verdict.warn { background: #FEF5E7; color: #8A5A17; }
+  .btn {
+    display: block; width: 100%; padding: 12px; border: 0; border-radius: 10px;
+    background: #2F6B4F; color: #fff; font-size: 15px; font-weight: 600; margin-top: 8px;
+  }
+  .btn.ghost { background: #E8EDEA; color: #2F6B4F; }
+  .tip { font-size: 12px; color: #8A968F; margin-top: 10px; line-height: 1.6; }
+  textarea {
+    width: 100%; height: 64px; font-size: 11px; padding: 8px; margin-top: 8px;
+    border: 1px solid #D5DDD8; border-radius: 8px; font-family: ui-monospace, monospace;
+  }
+</style>
+</head>
+<body>
+
+<h1>本机诊断</h1>
+<div class="sub">Orynel控卡 · 检查配置为什么存不住</div>
+
+<div id="verdict"></div>
+
+<div class="card">
+  <h2>① 浏览器</h2>
+  <div id="uaBox"></div>
+</div>
+
+<div class="card">
+  <h2>② 本地存储</h2>
+  <div id="lsBox"></div>
+</div>
+
+<div class="card">
+  <h2>③ 已保存的配置</h2>
+  <div id="cfgBox"></div>
+</div>
+
+<div class="card">
+  <h2>④ 云端连通</h2>
+  <div id="netBox"><div class="row"><span class="ico">⏳</span><span class="v">测试中…</span></div></div>
+</div>
+
+<button class="btn" id="fixBtn">修复：把配置写进链接</button>
+<button class="btn ghost" id="backBtn">返回看板</button>
+
+<div class="tip">
+  这个页面不依赖看板代码，用来判断是「浏览器存不住」还是「配置没填对」。
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var GIST_DEFAULT = 'ac4384602fdf8b3f358559255818730d';
+
+  function el(id) { return document.getElementById(id); }
+  function row(ico, k, v, cls) {
+    return '<div class="row"><span class="ico">' + ico + '</span>'
+      + '<span class="k">' + k + '</span>'
+      + '<span class="v ' + (cls || '') + '">' + v + '</span></div>';
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  // ── ① 浏览器信息 ──────────────────────────────
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPhone|iPad|iPod/.test(ua);
+  var isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  var isWebView = /(iPhone|iPad|iPod).*AppleWebKit(?!.*Safari)/.test(ua)
+    || /MicroMessenger|DingTalk|QQ\/|Weibo|AlipayClient|AliApp/.test(ua);
+  var isStandalone = (window.navigator.standalone === true)
+    || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+  var uaHtml = '';
+  uaHtml += row('📱', '系统', isIOS ? 'iOS / iPadOS' : (/(Android)/.test(ua) ? 'Android' : '桌面'));
+  uaHtml += row(isSafari ? '🧭' : '🌐', '浏览器', isSafari ? 'Safari（系统自带）' : '非 Safari');
+  uaHtml += row(isWebView ? '⚠️' : '✅', '内嵌 WebView', isWebView ? '是（可能有存储限制）' : '否',
+    isWebView ? 'warn' : 'ok');
+  uaHtml += row(isStandalone ? '📲' : '🌐', '打开方式', isStandalone ? '主屏幕图标（PWA）' : '浏览器标签页');
+  uaHtml += row('🏷️', '版本', '<span class="mono">' + esc(ua.slice(0, 120)) + '</span>');
+  el('uaBox').innerHTML = uaHtml;
+
+  // ── ② 本地存储 ────────────────────────────────
+  var canSet = false, canRead = false, setErr = '';
+  try {
+    var probe = 'p-' + Date.now();
+    localStorage.setItem('__diag', probe);
+    canSet = true;
+    canRead = (localStorage.getItem('__diag') === probe);
+    localStorage.removeItem('__diag');
+  } catch (e) {
+    setErr = (e && (e.name + ': ' + e.message)) || String(e);
+  }
+
+  var lsHtml = '';
+  lsHtml += row(canSet ? '🟢' : '🔴', '能写入', canSet ? '是' : '否（抛异常）', canSet ? 'ok' : 'bad');
+  lsHtml += row(canRead ? '🟢' : '🔴', '能读回', canRead ? '是' : '否（存不住）', canRead ? 'ok' : 'bad');
+  if (setErr) lsHtml += row('❗', '异常', '<span class="mono">' + esc(setErr) + '</span>', 'bad');
+  try {
+    lsHtml += row('📦', '当前条目数', String(localStorage.length));
+  } catch (e) {}
+  el('lsBox').innerHTML = lsHtml;
+
+  // ── ③ 已保存的配置 ────────────────────────────
+  var hash = String(location.hash || '').replace(/^#/, '');
+  var hp = {};
+  hash.split('&').forEach(function (kv) {
+    var i = kv.indexOf('=');
+    if (i > 0) { try { hp[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) {} }
+  });
+
+  function get(k, hk) {
+    var v = '';
+    try { v = localStorage.getItem(k) || ''; } catch (e) {}
+    return v || hp[hk] || '';
+  }
+  var tok = get('ada_ghtoken', 't');
+  var gid = get('ada_gistid', 'g');
+  var dsk = get('ada_dskey', 'k');
+
+  function mask(s) { return s ? s.slice(0, 7) + '····' + s.slice(-4) : ''; }
+
+  var cfgHtml = '';
+  cfgHtml += row(tok ? '🟢' : '🔴', 'GitHub Token', tok ? esc(mask(tok)) : '没有', tok ? 'ok' : 'bad');
+  cfgHtml += row(gid ? '🟢' : '🔴', 'Gist ID', gid ? esc(gid) : '没有', gid ? 'ok' : 'bad');
+  cfgHtml += row(dsk ? '🟢' : '🔴', 'DeepSeek Key', dsk ? esc(mask(dsk)) : '没有（不影响同步）', dsk ? 'ok' : 'warn');
+  if (Object.keys(hp).length) {
+    cfgHtml += row('🔗', '链接里带的', '有（' + Object.keys(hp).join(', ') + '）', 'ok');
+  } else {
+    cfgHtml += row('🔗', '链接里带的', '没有');
+  }
+  el('cfgBox').innerHTML = cfgHtml;
+
+  // ── 结论 ──────────────────────────────────────
+  var v = el('verdict');
+  if (!canSet || !canRead) {
+    v.className = 'verdict bad';
+    v.innerHTML = '<b>这台浏览器存不住配置</b><br>'
+      + '所以每次刷新都要重填。往下点「修复：把配置写进链接」，把生成的链接存成书签，以后就不用了。';
+  } else if (!tok || !gid) {
+    v.className = 'verdict warn';
+    v.innerHTML = '<b>存储正常，但配置没填</b><br>'
+      + '回到看板「我的 → 技术配置」填 Token 和 Gist ID。';
+  } else {
+    v.className = 'verdict ok';
+    v.innerHTML = '<b>存储正常，配置齐全</b><br>'
+      + '如果看板还是显示离线，那就是云端读取失败（网络或 Token 权限），看下面第 ④ 项。';
+  }
+
+  // ── ④ 云端连通 ────────────────────────────────
+  var useGid = gid || GIST_DEFAULT;
+  if (!tok) {
+    el('netBox').innerHTML = row('⏸️', '未测试', '没有 Token，无法测试', 'warn');
+  } else {
+    fetch('https://api.github.com/gists/' + useGid, {
+      headers: { 'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json' }
+    }).then(function (r) {
+      if (r.ok) {
+        return r.json().then(function (d) {
+          el('netBox').innerHTML =
+            row('🟢', '读取 Gist', '成功', 'ok')
+            + row('📅', '云端更新于', esc(d.updated_at || '—'))
+            + row('📄', '记录条数', (function () {
+                try {
+                  var c = JSON.parse(d.files['ada_health.json'].content);
+                  return (c.records || []).length + ' 天';
+                } catch (e) { return '解析失败'; }
+              })());
+        });
+      }
+      return r.text().then(function (t) {
+        el('netBox').innerHTML =
+          row('🔴', '读取 Gist', 'HTTP ' + r.status, 'bad')
+          + row('❗', '响应', '<span class="mono">' + esc(t.slice(0, 160)) + '</span>', 'bad')
+          + row('💡', '提示', r.status === 401 ? 'Token 无效或已撤销'
+              : r.status === 404 ? 'Gist ID 不对，或 Token 没 gist 权限'
+              : r.status === 403 ? '可能被限流，等几分钟再试' : '');
+      });
+    }).catch(function (e) {
+      el('netBox').innerHTML =
+        row('🔴', '读取 Gist', '网络请求失败', 'bad')
+        + row('❗', '错误', '<span class="mono">' + esc(String(e && e.message || e)) + '</span>', 'bad')
+        + row('💡', '提示', '检查是否连着网，或换网络试试');
+    });
+  }
+
+  // ── 按钮 ─────────────────────────────────────
+  el('fixBtn').addEventListener('click', function () {
+    var parts = [];
+    if (tok) parts.push('t=' + encodeURIComponent(tok));
+    if (gid) parts.push('g=' + encodeURIComponent(gid));
+    if (dsk) parts.push('k=' + encodeURIComponent(dsk));
+    if (!parts.length) { alert('这台设备上没有任何配置可写进链接。先回看板填 Token 和 Gist ID。'); return; }
+    var link = location.origin + '/health-dashboard/#' + parts.join('&');
+    var box = document.createElement('div');
+    box.className = 'card';
+    box.innerHTML = '<h2>免配置链接</h2>'
+      + '<div style="font-size:13px;line-height:1.7;">存成书签，以后从这里打开，配置自动带上，刷新也不丢。</div>'
+      + '<textarea readonly>' + esc(link) + '</textarea>'
+      + '<div class="tip" style="color:#C0392B;">⚠️ 链接含 Token，只存自己设备，别发给别人。</div>';
+    el('verdict').parentNode.insertBefore(box, el('verdict').nextSibling);
+    var ta = box.querySelector('textarea');
+    ta.focus(); ta.select(); ta.setSelectionRange(0, 99999);
+    try { document.execCommand('copy'); } catch (e) {}
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  el('backBtn').addEventListener('click', function () {
+    location.href = './';
+  });
+})();
+</script>
+</body>
+</html>

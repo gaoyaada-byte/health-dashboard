@@ -726,6 +726,16 @@
 </div>
 
 <script>
+// 全局错误捕获：iOS 上开不了控制台，把未捕获的脚本错误直接显示在「本机存储（诊断）」那一行，
+// 用户截图就能反馈，不用猜。
+window.addEventListener('error', function (ev) {
+    const el = document.getElementById('storageDiag');
+    if (!el) return;
+    el.innerHTML = '<b style="color:#C0392B;">页面脚本报错：</b>' + (ev.message || '未知错误')
+        + '<br><span style="font-size:11px;color:#999;">'
+        + (String(ev.filename || '').split('/').pop() || '') + ' 第 ' + (ev.lineno || '?') + ' 行</span>';
+});
+
 // ===== 从 data.json 加载数据（此处内嵌，实际可通过 fetch 加载） =====
 window.__EMBEDDED_DATA__ = {"profile": {}, "records": [], "custom_foods": {}, "suggestions": {}, "api_log": []};
 let DATA = window.__EMBEDDED_DATA__;
@@ -3022,6 +3032,17 @@ function syncEnabled() { return !!(getGHToken() && getGistId()); }
 function renderStorageDiag() {
     const el = document.getElementById('storageDiag');
     if (!el) return;
+    // 先写占位：即使后面某步抛错，也能看出「代码跑到这里了」，而不是一片空白
+    el.innerHTML = '<span style="color:#999;">诊断中…</span>';
+    try { renderStorageDiagInner(el); }
+    catch (e) {
+        el.innerHTML = '<b style="color:#C0392B;">诊断代码报错：</b>'
+            + (e && e.message ? e.message : String(e))
+            + '<br><span style="font-size:11px;color:#999;">把这个截图发给 AI 助手</span>';
+    }
+}
+
+function renderStorageDiagInner(el) {
     const can = lsAvailable();
     const tok = getGHToken(), gid = getGistId(), dsk = getDSKey();
     let writeOk = false;

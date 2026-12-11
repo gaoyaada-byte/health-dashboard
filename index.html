@@ -3467,7 +3467,11 @@ function compactFoodDb() {
         const nm = String(f.name || '');
         seen.add(nm);
         (f.alias || []).forEach(a => seen.add(String(a)));
-        rows.push(`${nm}|${p.kcal}|${p.protein}|${p.fat}|${p.carb}|${f.precision || 'verified'}`);
+        // ⚠️ 必须把别名一起输出！原来只给名字，模型只能靠「名字像不像」猜，
+        //    结果把「萨瓦迪卡小轻盒」认成了「芝芝葱葱小轻盒」（都带「小轻盒」）。
+        //    有了别名，「鲜在」「xz鸡肉肠」这类简称也能精确命中。
+        const al = (f.alias || []).filter(a => a && a !== nm).slice(0, 4).join('/');
+        rows.push(`${nm}${al ? '(' + al + ')' : ''}|${p.kcal}|${p.protein}|${p.fat}|${p.carb}|${f.precision || 'verified'}`);
     });
     if (FOOD_DB && FOOD_DB.foods) {
         Object.values(FOOD_DB.foods).forEach(f => {
@@ -3573,6 +3577,11 @@ async function analyzeText(text, mealCn, autoMeal) {
         compactFoodDb(),
         '',
         '【★★ 食物库只能在下面两种情况下用，其他一律不许套 ★★】',
+        '  ⚠️ 品牌包装食品必须**严格按包装上的商品名**匹配食物库，不要因为品类名相似就套另一个品牌的值',
+        '     ❌ 真实事故：用户拍的是「萨瓦迪卡小轻盒」，被认成「芝芝葱葱小轻盒」—— 两者都带「小轻盒」但热量/蛋白都不同',
+        '     ✅ 做法：先在食物库里找**完整商品名**（含品牌词）完全一致的；找不到就用「estimated」按包装表估，并在 name 里写清包装上的名字',
+        '     ✅ 用户给了简称（如「xz」）→ 用别名匹配（食物库行里括号内就是别名）',
+
         '  ✅ A. 单一食材 + 水煮/白灼/清蒸/生吃/凉拌不放油（白米饭、水煮蛋、生苹果、白灼虾、豆浆）→ 用库里值',
         '  ✅ B. 品牌包装食品（简醇酸奶、力诚蟹柳棒、鸡蛋棋子块、哈尼牛脆脆、盒马节节糕）→ 用库里值',
         '  ❌ C. 所有复合菜 / 炒菜 → **禁止拿库里的原料值去拼**，必须按「整道菜的常见做法」整体估算，precision 填 "estimated"',
@@ -4406,35 +4415,141 @@ async function confirmPhotoMeal() {
 function showFoodPreview(info) {
     const el = document.getElementById('qmPreview');
     const num = v => Number(v) || 0;
+    const r1 = v => Math.round(v * 10) / 10;
     const inp = (id, val, w, step) =>
         `<input id="${id}" type="number" ${step ? 'step="' + step + '"' : ''} class="qm-input"
             style="padding:4px 6px;font-size:13px;width:${w}px;" value="${val}">`;
+    const mealOk = qmMeal !== 'auto';
+
+    // ⚠️ 原来这里只有一个「录入食物库」按钮，存完就把预览清空、不会记录到当天。
+    //    但用户拍营养表，通常就是想「记我今天吃了这个」——结果记不了（2026-12-11 反馈）。
+    //    现在拆成两个独立动作：① 记录并存入食物库 ② 只存食物库（先入库、今天没吃）
     el.innerHTML = `
-        <div class="qm-preview-title">识别到的营养成分表 —— 核对后录入食物库（三端共享）</div>
+        <div class="qm-preview-title">识别到的营养成分表 —— 核对数值
+            <span style="font-weight:400;color:var(--text-3);">（表格里按「每100g」核对；下面填今天实际吃了多少克）</span>
+        </div>
         <table class="qm-table">
-            <thead><tr><th>食物名</th><th>热量/100g</th><th>蛋白</th><th>脂肪</th><th>碳水</th></tr></thead>
+            <thead><tr><th>食物名</th><th>热量/100g</th><th>蛋白</th><th>脂肪</th><th>碳水</th><th>钠mg</th><th>糖</th></tr></thead>
             <tbody><tr>
-                <td><input id="qfName" class="qm-input" style="padding:4px 6px;font-size:13px;"
+                <td><input id="qfName" class="qm-input" style="padding:4px 6px;font-size:13px;width:120px;"
                      value="${String(info.name || '').replace(/"/g, '&quot;')}"></td>
-                <td>${inp('qfKcal', Math.round(num(info.kcal)), 72)}</td>
-                <td>${inp('qfP', num(info.protein), 60, '0.1')}</td>
-                <td>${inp('qfF', num(info.fat), 60, '0.1')}</td>
-                <td>${inp('qfC', num(info.carb), 60, '0.1')}</td>
+                <td>${inp('qfKcal', Math.round(num(info.kcal)), 64)}</td>
+                <td>${inp('qfP', num(info.protein), 52, '0.1')}</td>
+                <td>${inp('qfF', num(info.fat), 52, '0.1')}</td>
+                <td>${inp('qfC', num(info.carb), 52, '0.1')}</td>
+                <td>${inp('qfNa', num(info.sodium), 56)}</td>
+                <td>${inp('qfSugar', num(info.free_sugar), 52, '0.1')}</td>
             </tr></tbody>
         </table>
+        <div id="qfLibHint" style="font-size:12px;color:var(--text-3);margin-top:6px;"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;flex-wrap:wrap;">
+            <span>今天吃了</span>
+            <input id="qfGrams" type="number" step="1" class="qm-input"
+                   style="padding:4px 6px;font-size:13px;width:72px;" value="100">
+            <span>g</span>
+            <span id="qfCalc" style="color:var(--text-3);font-size:12px;"></span>
+        </div>
         <div class="qm-actions">
-            <button id="qfConfirm" class="qm-btn">录入食物库</button>
+            <button id="qfRecord" class="qm-btn">记录并存入食物库</button>
+            <button id="qfSaveOnly" class="qm-btn ghost">只存食物库</button>
             <button id="qfCancel" class="qm-btn ghost">取消</button>
-        </div>`;
-    document.getElementById('qfConfirm').addEventListener('click', async () => {
+        </div>
+        ${mealOk ? '' : '<div style="font-size:12px;color:#C6661F;margin-top:6px;">当前是「自由识别」，记录前请先点上面选早/午/加/晚餐；只存食物库不受影响</div>'}`;
+
+    const readFood = () => ({
+        name: document.getElementById('qfName').value.trim(),
+        kcal: num(document.getElementById('qfKcal').value),
+        protein: num(document.getElementById('qfP').value),
+        fat: num(document.getElementById('qfF').value),
+        carb: num(document.getElementById('qfC').value),
+        sodium: num(document.getElementById('qfNa').value),
+        free_sugar: num(document.getElementById('qfSugar').value)
+    });
+
+    // 库里已有同名 → 提示数值，帮用户发现「识别错名字了」
+    const refreshLibHint = () => {
+        const box = document.getElementById('qfLibHint');
+        if (!box) return;
+        const f = readFood();
+        const hit = (CUSTOM_FOODS || {})[f.name];
+        if (!hit || !hit.per100g) { box.innerHTML = ''; return; }
+        const same = Math.abs((hit.per100g.kcal || 0) - f.kcal) < 2;
+        box.innerHTML = `食物库已有「${f.name}」：${hit.per100g.kcal} kcal/100g`
+            + (same ? '（数值一致，会直接复用）' : '　<b style="color:#C6661F;">数值不一致，确认这是同一个产品吗？</b>');
+    };
+
+    // 改克数/改数值 → 实时显示本次吃了多少
+    const refreshCalc = () => {
+        const f = readFood();
+        const g = num(document.getElementById('qfGrams').value);
+        const box = document.getElementById('qfCalc');
+        refreshLibHint();
+        if (!box) return;
+        if (!(f.kcal > 0) || !(g > 0)) { box.textContent = ''; return; }
+        box.innerHTML = `= <b>${Math.round(f.kcal * g / 100)} kcal</b>`
+            + ` · 蛋白 ${r1(f.protein * g / 100)}g · 脂肪 ${r1(f.fat * g / 100)}g · 碳水 ${r1(f.carb * g / 100)}g`;
+    };
+    ['qfKcal', 'qfP', 'qfF', 'qfC', 'qfNa', 'qfSugar', 'qfGrams'].forEach(id => {
+        const e = document.getElementById(id);
+        if (e) e.addEventListener('input', refreshCalc);
+    });
+    document.getElementById('qfName').addEventListener('input', refreshLibHint);
+    refreshCalc();
+
+    // 存库（两个按钮共用）
+    const saveToLib = () => {
+        const f = readFood();
+        if (!f.name) return null;
         const rec = addCustomFood({
-            name: document.getElementById('qfName').value.trim(),
-            kcal: document.getElementById('qfKcal').value,
-            protein: document.getElementById('qfP').value,
-            fat: document.getElementById('qfF').value,
-            carb: document.getElementById('qfC').value
+            name: f.name, kcal: f.kcal, protein: f.protein, fat: f.fat, carb: f.carb,
+            note: '拍照营养表录入' + (f.sodium ? '；钠' + f.sodium + 'mg/100g' : '')
         });
+        // addCustomFood 只管四项宏量，钠/糖在这里补上
+        if (rec) {
+            if (f.sodium) rec.sodium = Math.round(f.sodium);
+            if (f.free_sugar) rec.free_sugar = r1(f.free_sugar);
+            saveCustomFoods();
+        }
+        return rec;
+    };
+
+    // ① 记录并存入食物库（默认动作）
+    document.getElementById('qfRecord').addEventListener('click', async () => {
         const st = document.getElementById('qmStatus');
+        if (!mealOk) { st.textContent = '请先点上面选「早餐/午餐/加餐/晚餐」再记录；只想入库就点「只存食物库」'; return; }
+        const f = readFood();
+        if (!f.name) { st.textContent = '食物名不能为空'; return; }
+        const g = num(document.getElementById('qfGrams').value);
+        if (!(g > 0)) { st.textContent = '请填今天吃了多少克'; return; }
+        if (!(f.kcal > 0)) { st.textContent = '热量要大于 0'; return; }
+        saveToLib();
+        const items = [{
+            name: f.name,
+            amount: g + 'g',
+            calories: Math.round(f.kcal * g / 100),
+            protein: r1(f.protein * g / 100),
+            fat: r1(f.fat * g / 100),
+            carb: r1(f.carb * g / 100),
+            sodium: Math.round(f.sodium * g / 100),
+            free_sugar: r1(f.free_sugar * g / 100),
+            precision: 'exact',
+            note: `拍照营养表录入：每100g ${f.kcal}kcal，P${f.protein} F${f.fat} C${f.carb}`
+        }];
+        addItemsToLocal(currentDate, qmMeal, items);
+        el.innerHTML = '';
+        renderDay(); renderTrend(); updateSyncBadge();
+        autoSuggestAfterRecord(qmMeal);
+        st.textContent = `已记录 ${f.name} ${g}g（${items[0].calories} kcal）到「${MEAL_CN[qmMeal]}」，并存进食物库`;
+        if (syncEnabled()) {
+            try { await flushToCloud(true); st.textContent += '，已同步到云端'; }
+            catch (e) { st.textContent += `（云端同步失败：${e.message}）`; }
+        }
+    });
+
+    // ② 只存食物库（买了新东西先入库，今天没吃）
+    document.getElementById('qfSaveOnly').addEventListener('click', async () => {
+        const st = document.getElementById('qmStatus');
+        const rec = saveToLib();
         if (!rec) { st.textContent = '食物名不能为空'; return; }
         el.innerHTML = '';
         st.textContent = `已录入食物库：${rec.name}（${rec.per100g.kcal} kcal/100g）`;
@@ -4443,6 +4558,7 @@ function showFoodPreview(info) {
             catch (e) { st.textContent += `（云端同步失败：${e.message}）`; }
         }
     });
+
     document.getElementById('qfCancel').addEventListener('click', () => { el.innerHTML = ''; });
 }
 

@@ -3716,7 +3716,17 @@ async function analyzePhoto(dataUrls, extraText) {
         '⑤ 钠和游离糖：标签上有「钠」就照抄；「糖」按配料判断是否添加糖（乳糖/糖醇不算）。',
         '❌ 真实事故：某高蛋白蛋糕标签 787kJ、蛋白 11.5、脂肪 4.9、碳水 24.1，',
         '   被识别成蛋白 2.7、脂肪 1.2、碳水 5.8 —— 热量对了但三项全错（4/9/4 一看就对不上）。',
-        '输出：{"mode":"label","name":"食物名","kcal":116,"protein":2.6,"fat":0.3,"carb":25.9,"sodium":2,"free_sugar":0}',
+        '⑥ **name 必须逐字照抄包装上的商品名（含品牌词），一个字都不许改。**',
+        '   ❌ 真实事故：照片上明明写着「萨瓦迪卡小轻盒」，因为食物库里有「芝芝葱葱小轻盒」就换成了它。',
+        '      两者只是品类词相同（都叫「小轻盒」），是**两款完全不同的产品**，热量/蛋白都不一样。',
+        '   ✅ 食物库里找不到这个商品名 → name 照抄包装上的名字，数值按标签填，**不要"套"库里长得像的那条**。',
+        '   ✅ 用户文字里给了商品名（如「吃了萨瓦迪卡小轻盒，热量表如下」）→ 以用户写的为准。',
+        '⑦ 用户补充说明里如果还提到了**别的食物**（除这张营养表之外），必须一起解析进 items（见下）。',
+        '输出：{"mode":"label","name":"食物名","kcal":116,"protein":2.6,"fat":0.3,"carb":25.9,"sodium":2,"free_sugar":0,"items":[]}',
+        '  ⚠️ items = **除营养表这一项之外**，照片里和用户文字里提到的其他食物（格式同下面 meal 的 items）。',
+        '     没有其他食物就写 []。**千万不要因为"要输出营养表"就把其他食物丢掉** —— 用户会以为白记了。',
+        '     例：用户发一张「萨瓦迪卡小轻盒」的营养表，同时说「早上还吃了 1 根鲜在鸡肉肠、1 袋吉零豆浆粉」，',
+        '         则 name/kcal... 是萨瓦迪卡小轻盒，items 里是 [鲜在鸡肉肠, 吉零豆浆粉]。',
         '',
         '【如果是一餐饭】',
         '识别出画面里所有食物，估算每种的可食克数，并给出每 100g 的营养数据。',
@@ -4220,7 +4230,10 @@ async function confirmQm() {
                 // 照片（可多张）+ 补充说明一起发，提示词要求模型以用户说明为准（如「去皮吃的」）
                 const res = await analyzePhoto(photos, txt);
                 if (res && res.mode === 'label') {
-                    st.textContent = '识别到「营养成分表」，核对后录入食物库';
+                    const n = (Array.isArray(res.items) ? res.items : []).length;
+                    st.textContent = n
+                        ? `识别到「营养成分表」，另有 ${n} 项食物 —— 先核对营养表，再确认那 ${n} 项`
+                        : '识别到「营养成分表」，核对后录入食物库';
                     showFoodPreview(res);
                 } else if (res && Array.isArray(res.items) && res.items.length) {
                     st.textContent = '';
@@ -4414,6 +4427,22 @@ async function confirmPhotoMeal() {
 // ===================== 拍照识别营养表 → 录入食物库 =====================
 function showFoodPreview(info) {
     const el = document.getElementById('qmPreview');
+    // ⚠️ 用户常见场景：文字描述了一堆食物，只给了 1 张热量表。
+    //    营养表走「录入食物库」，但**其他食物也必须能记**（2026-12-11 反馈）。
+    //    所以 label 模式也带 items，营养表确认完后自动衔接到「其他食物」的确认预览。
+    const others = (Array.isArray(info.items) ? info.items : [])
+        .filter(i => i && (i.name || '').trim() && (Number(i.grams) || 0) > 0);
+    const goOthers = () => {
+        const st = document.getElementById('qmStatus');
+        if (!others.length) return false;
+        if (qmMeal === 'auto') {
+            st.textContent = `营养表已处理，但还有 ${others.length} 项食物没记 —— 请先点上面选「早/午/加/晚餐」，再点「解析并记录」重新识别，或直接手写记录`;
+            return true;
+        }
+        showPhotoMealPreview(others);
+        st.textContent = `还有 ${others.length} 项食物（${others.map(o => o.name).join('、')}），核对后点下方「确认记录」`;
+        return true;
+    };
     const num = v => Number(v) || 0;
     const r1 = v => Math.round(v * 10) / 10;
     const inp = (id, val, w, step) =>
@@ -4454,6 +4483,9 @@ function showFoodPreview(info) {
             <button id="qfSaveOnly" class="qm-btn ghost">只存食物库</button>
             <button id="qfCancel" class="qm-btn ghost">取消</button>
         </div>
+        ${others.length ? `<div style="font-size:12px;color:var(--text-2);margin-top:8px;padding:6px 8px;background:var(--bg-2);border-radius:6px;">
+            另外还识别出 <b>${others.length}</b> 项食物：${others.map(o => `${o.name} ${o.grams}g`).join('、')}
+            <br><span style="color:var(--text-3);">处理完这张营养表后会自动进入这些食物的确认</span></div>` : ''}
         ${mealOk ? '' : '<div style="font-size:12px;color:#C6661F;margin-top:6px;">当前是「自由识别」，记录前请先点上面选早/午/加/晚餐；只存食物库不受影响</div>'}`;
 
     const readFood = () => ({
@@ -4544,6 +4576,8 @@ function showFoodPreview(info) {
             try { await flushToCloud(true); st.textContent += '，已同步到云端'; }
             catch (e) { st.textContent += `（云端同步失败：${e.message}）`; }
         }
+        // 还有其他食物 → 接着确认（不然后面那些就白解析了）
+        if (goOthers()) return;
     });
 
     // ② 只存食物库（买了新东西先入库，今天没吃）
@@ -4557,6 +4591,8 @@ function showFoodPreview(info) {
             try { await flushToCloud(true); st.textContent += '，已同步到云端'; }
             catch (e) { st.textContent += `（云端同步失败：${e.message}）`; }
         }
+        // 只存库不记这一项，但其他食物该记还是要记
+        if (goOthers()) return;
     });
 
     document.getElementById('qfCancel').addEventListener('click', () => { el.innerHTML = ''; });

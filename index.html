@@ -1436,7 +1436,7 @@ function sugSignature(rec, ctx) {
 }
 // 建议文案的「风格版本」：改了写法 / 提示词就 +1，让旧缓存自动作废。
 // ⚠️ 不加这个的话，改完文案风格用户仍会看到缓存里的旧版文案（曾被用户指出「又回到上个版本」）
-const SUG_VER = 14;   // 14：蛋白二选一改为「鸡胸 / 麻辣烫牛肉」+ 主食二选一（米饭/玉米）
+const SUG_VER = 15;   // 14：蛋白二选一改为「鸡胸 / 麻辣烫牛肉」+ 主食二选一（米饭/玉米）
 
 // 缓存按「日期」存，并记下风格版本 + 当时的数据指纹（sig）。
 // ⚠️ 版本不符时**不要删**！那会丢掉用户已经付费生成过的内容（曾犯过这个错）。
@@ -1600,6 +1600,28 @@ function sugDataBlock(rec, ctx) {
         L.push(`  ${m.name} ${meal.total_calories} kcal（蛋白 ${meal.total_protein}g｜脂肪 ${meal.total_fat}g｜碳水 ${meal.total_carb}g）— ${items}`);
     });
     L.push(`当前累计：${dt.calories_in} kcal｜蛋白 ${dt.protein}g｜脂肪 ${dt.fat}g｜碳水 ${dt.carb}g`);
+
+    // ★ 2026-12-14 补上下文：钠、游离糖、最近趋势、运动情况
+    //   以前只给热量和三大营养素，模型完全不知道钠超标（用户反复反馈水肿）
+    const sumF = (r, k) => ['breakfast','lunch','snack','dinner']
+        .reduce((s, mk) => s + ((r.meals?.[mk]?.items || []).reduce((a, i) => a + (Number(i[k]) || 0), 0)), 0);
+    const naNow = Math.round(sumF(rec, 'sodium'));
+    const sugNow = Math.round(sumF(rec, 'free_sugar') * 10) / 10;
+    L.push(`钠：${naNow} mg（每日上限 2000mg）｜游离糖：${sugNow} g（WHO 建议 25g 以内）`);
+
+    const prev = (DATA.records || [])
+        .filter(r => r.date < rec.date && r.daily_total && r.daily_total.calories_in > 0)
+        .sort((a, b) => a.date.localeCompare(b.date)).slice(-3);
+    if (prev.length) {
+        L.push('最近几天（看趋势用，不要逐天罗列）：');
+        prev.forEach(r => {
+            L.push(`  ${r.date}：${r.daily_total.calories_in}kcal 蛋白${r.daily_total.protein}g 脂肪${r.daily_total.fat}g 碳水${r.daily_total.carb}g 钠${Math.round(sumF(r, 'sodium'))}mg`);
+        });
+    }
+    const ex0 = rec.exercise || {};
+    L.push(ex0.exercise_calories > 0
+        ? `今天运动：${ex0.type || '有运动'}，消耗 ${ex0.exercise_calories} kcal`
+        : '今天没有记录运动（按休息日算）');
     L.push(`剩余：热量 ${remaining} kcal｜蛋白 ${Math.round(pTarget - dt.protein)}g｜脂肪 ${Math.round(fTarget - dt.fat)}g｜碳水 ${Math.round(cTarget - dt.carb)}g`);
     const pendKeys = M.filter(m => m.key !== 'snack' && !(rec.meals[m.key]?.items?.length));
     const pend = pendKeys.map(m => m.name);
@@ -1655,6 +1677,13 @@ async function runAiSuggestion(rec, ctx, el, force) {
         el.innerHTML = '<strong>饮食分析：</strong><br>' + buildSuggestion(rec, ctx).text
             + sugRegenRow(rec.date, false, false, false);
     }
+}
+
+// 连续改动时的防抖：改一条等 2.5 秒再调，连改多条只算最后一次（避免重复花钱）
+let sugDebounceTimer = null;
+function scheduleAutoSug(mealKey) {
+    clearTimeout(sugDebounceTimer);
+    sugDebounceTimer = setTimeout(() => { autoSuggestAfterRecord(mealKey); }, 2500);
 }
 
 // 用户刚录入 / 改了食物 → 自动重新点评一次。
@@ -1760,6 +1789,11 @@ async function aiSuggestion(rec, ctx, force) {
         '   **并且必须在菜名后面带上营养合计**，格式固定：「（合计 P30g / C40g / F8g，约 450 kcal）」',
         '   例：「建议：晚餐就按这个吃 —— 白灼虾200g + 白灼青菜200g + 米饭100g（合计 P38g / C32g / F4g，约 340 kcal）。」',
         '9. 不要 emoji、不要 Markdown 列表；用 <br> 分段；**总共 2-4 行，越短越好**；不写空话',
+        '10. **钠超过 2000mg，或最近几天钠都偏高 → 必须提醒是水肿不是脂肪**',
+        '    （1g 钠锁约 200ml 水，体重上浮 1-2 斤很常见）。只说一次，别每天重复同一句话',
+        '11. **最近 3 天蛋白连续不足 → 说「连续 X 天蛋白不够」这种模式**，不要只点评今天',
+        '12. **休息日 / 运动日区别对待**：没运动的日子可以说「主食可以少一点」；',
+        '    有运动的日子**不要劝减碳水**，改成提醒补蛋白和水分',
         '',
         '【今天的数据】',
         sugDataBlock(rec, ctx)
@@ -2334,7 +2368,9 @@ document.addEventListener('click', e => {
         const done = updateItemGrams(currentDate, mealKey, idx, ng);
         if (!done) { cell.innerHTML = oldHTML; toast('这条解析不出克数，改不了'); return; }
         renderDay(); renderTrend(); updateSyncBadge();
-        // ⚠️ 改克数**不自动点评** —— 和改运动一样，由用户自己决定要不要更新
+        // ★ 2026-12-14 用户要求「录入和更改都要自动更新点评」→ 改克数后也重新点评
+        //   （用 scheduleAutoSug 防抖：连续改多条只算最后一次）
+        scheduleAutoSug(mealKey);
         if (!syncEnabled()) { toast(`已改为 ${ng}g，保存到本机（未开云同步）`); return; }
         toast('已修改，正在同步到云端…', 6000);
         try {

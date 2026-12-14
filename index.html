@@ -1299,27 +1299,31 @@ function mealComment(meal, mealKey, pTarget) {
     const fR = f * 9 / c;
     const probs = [], goods = [], tips = [];
 
-    // 蛋白（加餐不套正餐额度，只看有没有一点蛋白）
+    // ★ 2026-12-14 用户明确要求：
+    //   「你每次对话时给的点评和建议我觉得比页面的好，以后就自动按照对话的形式生成网页的点评吧，
+    //    类似「精制碳水太多」的机械判断也没什么用了其实」
+    //   → 规则引擎降级为**兜底**（数据变了、AI 点评还没写进来时才用），
+    //     而且文案改成**事实陈述**，不再下「偏少 / 偏高 / 太多」这种评判。
+    //     正常情况页面显示的是 AI 写进 suggestions 的那份，不会走到这里。
     if (isSnack) {
-        if (p < 3 && c > 80) tips.push('加餐里几乎没有蛋白，下次配杯无糖酸奶或一个蛋');
+        if (p < 3 && c > 80) tips.push('下次可以配杯无糖酸奶或一个蛋补蛋白');
     } else {
         const pNeed = pTarget * (MEAL_SHARE[mealKey] || 0.25);
-        // 阈值 0.85：差 15% 就该提，不要等到「只有七成才说」（用户认为 22.8g vs 该吃 31g 已经算偏少）
-        if (pNeed >= 10 && p < pNeed * 0.85) probs.push(`<b>蛋白 ${Math.round(p)}g 偏少</b>（这餐要 ${Math.round(pNeed)}g）`);
+        if (pNeed >= 10 && p < pNeed * 0.85) probs.push(`蛋白 ${Math.round(p)}g（这餐建议 ${Math.round(pNeed)}g）`);
         else if (p >= pNeed * 1.2) goods.push(`蛋白 ${Math.round(p)}g 很足`);
     }
     // 脂肪
-    if (fR > 0.40) probs.push(`<b>脂肪偏高</b>（占 ${Math.round(fR * 100)}%）`);
+    if (fR > 0.40) probs.push(`脂肪占 ${Math.round(fR * 100)}%（建议 40% 以内）`);
     // 蔬菜：只看午/晚餐，早餐本来就不常吃菜
     if (mealKey === 'lunch' || mealKey === 'dinner') {
-        if (!mealHasVeg(meal)) probs.push('没有蔬菜');
+        if (!mealHasVeg(meal)) probs.push('这餐没有蔬菜');
     }
     // 碳水类型：精制主食占了大头 → 这是「可以更好」，不算问题
     if (!isSnack) {
         const carbItems = (meal.items || []).filter(i => (i.carb || 0) > 0).sort((a, b) => b.carb - a.carb);
         const tot = carbItems.reduce((s, i) => s + i.carb, 0);
         if (tot >= 25 && carbItems[0] && carbItems[0].carb / tot > 0.6 && REFINED_CARB.test(carbItems[0].name)) {
-            tips.push('精制碳水太多，主食换一半糙米或杂粮更好');
+            tips.push('主食可以掺一半粗粮（糙米/玉米/红薯）');
         }
     }
 

@@ -3500,9 +3500,10 @@ function setThinkingMode(on) { try { localStorage.setItem('ada_thinking', on ? '
 // 加这个开关的目的：让「跟着录入走的第 2 次调用」可见、可控，不成为隐形收费。
 function getAutoSug() { try { return localStorage.getItem('ada_autosug') !== '0'; } catch (e) { return true; } }
 function setAutoSug(on) { try { localStorage.setItem('ada_autosug', on ? '1' : '0'); } catch (e) {} }
-// 录入后**不**触发点评的餐次。先只排除早餐 ——
-// 早餐通常只有一两样，信息太少，点评没意义，还白花一次调用。
-const AUTOSUG_SKIP_MEALS = ['breakfast'];
+// 录入后**不**触发点评的餐次。
+// 2026-12-14 用户要求「以后自动按对话的形式生成网页点评」→ 早餐也纳入，不再排除。
+// （原设计排除早餐的理由是「信息太少」，但用户认为早餐也该有分析，单次成本约 ¥0.002）
+const AUTOSUG_SKIP_MEALS = [];
 
 // 本次录入会不会跟着调一次点评（用来把花费明确告知用户，不做隐形收费）
 function willAutoSug(mealKey) {

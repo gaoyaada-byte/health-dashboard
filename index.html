@@ -1644,9 +1644,6 @@ function sugDataBlock(rec, ctx) {
 
 // 本次会话里已自动尝试过 AI 点评的日期（避免请求失败后每次渲染都重调、反复花钱）
 const sugTried = new Set();
-// 用户改克数时置 true：跳过「数据变了自动重生成点评」这一次
-// （用户 2026-12-15 明确要求：改份量要手动点「重新点评」，不要跟着调 API）
-let skipAutoSugOnce = false;
 let lastSugCtx = null;   // 最近一次渲染的建议上下文，供「重新点评」复用
 
 // 点评按钮。stale=数据已变，isOld=旧版风格（两者都会给提示文字，但内容保留不删）
@@ -1680,13 +1677,6 @@ async function runAiSuggestion(rec, ctx, el, force) {
         el.innerHTML = '<strong>饮食分析：</strong><br>' + buildSuggestion(rec, ctx).text
             + sugRegenRow(rec.date, false, false, false);
     }
-}
-
-// 连续改动时的防抖：改一条等 2.5 秒再调，连改多条只算最后一次（避免重复花钱）
-let sugDebounceTimer = null;
-function scheduleAutoSug(mealKey) {
-    clearTimeout(sugDebounceTimer);
-    sugDebounceTimer = setTimeout(() => { autoSuggestAfterRecord(mealKey); }, 2500);
 }
 
 // 用户刚录入 / 改了食物 → 自动重新点评一次。
@@ -2385,7 +2375,6 @@ document.addEventListener('click', e => {
         // ★ 2026-12-15 用户改回：**改份量不自动点评**，要点「重新点评」才更新。
         //   理由：改一个数字就跟着调一次 API 太吵（一天改几次就是几次调用），
         //   而且她常常是「先把数字改对，再看点评」。只有**录入新食物**才自动点评。
-        skipAutoSugOnce = true;
         renderDay(); renderTrend(); updateSyncBadge();
         if (!syncEnabled()) { toast(`已改为 ${ng}g，保存到本机（未开云同步）`); return; }
         toast('已修改，正在同步到云端…', 6000);
@@ -2664,7 +2653,6 @@ if (rec && getDSKey()) {
             + sugRegenRow(rec.date, false, false, false);
     }
 }
-skipAutoSugOnce = false;   // 只对「改克数」那一次生效，之后恢复自动
 } // ===== renderDay 结束 =====
 
 // ===== 日历 =====

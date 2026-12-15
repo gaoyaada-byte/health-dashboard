@@ -2202,15 +2202,20 @@ document.querySelectorAll('#trendTabs .ex-tab').forEach(btn => {
 // ===== 数据来源标记（precision → 徽标 + 说明）=====
 // 目的：让用户一眼看出这条数值可不可信，点一下能看到具体来源。
 // ⚠️ 必须放在顶层：放函数里会导致每次渲染重复注册下面的 click 监听（内存泄漏）
-// 三档来源（只按「数据是谁给的」分，不再有第四档）：
-//   自定义 = 你发的（包装表 / 常吃清单 / 你确认过的值）
-//   成分表 = 权威成分表（中国食物成分表、USDA 等）
-//   估算   = 按常见做法推的
+// 三档来源（2026-12-15 用户重命名，两个库互斥）：
+//   品牌库 = 你录入过的包装热量表（云端 custom_foods）
+//   权威库 = 权威成分表（中国食物成分表、USDA、CoFID 等，本地 food_db.json）
+//   估算   = 按常见做法推的，不在任何库里
+// ⚠️ 分界是「数据是谁给的」：
+//    - 你拍包装表发我的 → 品牌库
+//    - 我查权威成分表得来的 → 权威库（**不要塞进 custom_foods**）
+//    - 2026-12-15 之前我把 CoFID 的「恰巴塔面包」写进了 custom_foods，
+//      用户看到「自定义」标签就问「我没录入过恰巴塔啊」—— 库位置必须和来源一致
 // desc 只作「记录里没写 source 时」的兜底说明，越短越好
 const SRC_BADGE = {
-    exact:     { label: '自定义', cls: 'src-user',  desc: '你提供的包装表 / 常吃清单' },
-    verified:  { label: '自定义', cls: 'src-user',  desc: '你确认过的值' },
-    standard:  { label: '成分表', cls: 'src-table', desc: '权威成分表' },
+    exact:     { label: '品牌库', cls: 'src-user',  desc: '你提供的包装表 / 常吃清单' },
+    verified:  { label: '品牌库', cls: 'src-user',  desc: '你确认过的值' },
+    standard:  { label: '权威库', cls: 'src-table', desc: '权威成分表' },
     estimated: { label: '估算',   cls: 'src-est',   desc: '按常见做法估算' }
 };
 function escAttr(s) {

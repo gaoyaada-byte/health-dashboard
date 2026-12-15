@@ -2380,9 +2380,9 @@ document.addEventListener('click', e => {
         const done = updateItemGrams(currentDate, mealKey, idx, ng);
         if (!done) { cell.innerHTML = oldHTML; toast('这条解析不出克数，改不了'); return; }
         renderDay(); renderTrend(); updateSyncBadge();
-        // ★ 2026-12-14 用户要求「录入和更改都要自动更新点评」→ 改克数后也重新点评
-        //   （用 scheduleAutoSug 防抖：连续改多条只算最后一次）
-        scheduleAutoSug(mealKey);
+        // ★ 2026-12-15 用户改回：**改份量不自动点评**，要点「重新点评」才更新。
+        //   理由：改一个数字就跟着调一次 API 太吵（一天改几次就是几次调用），
+        //   而且她常常是「先把数字改对，再看点评」。只有**录入新食物**才自动点评。
         if (!syncEnabled()) { toast(`已改为 ${ng}g，保存到本机（未开云同步）`); return; }
         toast('已修改，正在同步到云端…', 6000);
         try {

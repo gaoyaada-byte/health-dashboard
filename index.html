@@ -2645,21 +2645,20 @@ if (rec && getDSKey()) {
         sugEl.innerHTML = '<strong>饮食分析：</strong><br>' + cNow.html
             + sugRegenRow(rec.date, false, true, false);
     } else if (cNow && cNow.html) {
-        // ★ 2026-12-15 用户要求：「数据或运动有变动，你就应该生成新点评啊」
-        //   以前这里直接退回规则引擎（机械文案），用户很不满 —— 数据变了不代表分析该降级。
-        //   现在：先显示旧 AI 点评（比机械版有信息量），再**自动调一次**换成新的。
-        //   约束（避免乱花钱）：
-        //     ① 只在「今天」自动调，翻历史日期不调
-        //     ② 同一份数据（date+sig）只自动调一次，用 sugTried 去重
-        //     ③ 改克数时不调（skipAutoSugOnce，用户明确要求手动）
-        const autoKey = rec.date + '_' + sigNow;
-        const canAuto = !skipAutoSugOnce && currentDate === todayStr() && !sugTried.has(autoKey);
+        // ★★ 2026-12-15 用户最终定调（原话）：
+        //    「只要是对话里的就不应该浪费我的钱，有且仅有页面录入后才自动点评，否则其他都不点评」
+        //    → **渲染时一次都不许调 API**。这里只把云端已有的 AI 点评原样显示，
+        //      哪怕它的 sig 和当前数据略有出入，也不重新生成、也不弹「数据已更新」的催促。
+        //
+        //    那「数据变了但点评没跟上」怎么办？两条路兜住，都不花渲染时的钱：
+        //      ① 我在对话里改的数据 → 我同步写新点评，sig 天然对齐
+        //      ② 你在页面录入 / 改数据 → autoSuggestAfterRecord 自动点评（这是唯一允许的自动调用）
+        //
+        //    保留一个低调的「重新点评」按钮，仅作万一的手动入口（点了才花钱）。
+        //    ⚠️ 别在这里加 runAiSuggestion：2026-12-15 加了之后，我每改一次数据、
+        //       用户每刷新一次页面就多一次调用，一天烧了 8 次，全被我随后写的点评覆盖掉。
         sugEl.innerHTML = '<strong>饮食分析：</strong><br>' + cNow.html
-            + sugRegenRow(rec.date, true, true, false, '重新点评');
-        if (canAuto) {
-            sugTried.add(autoKey);
-            runAiSuggestion(rec, sugCtx, sugEl, true);
-        }
+            + sugRegenRow(rec.date, false, true, false);
     } else {
         sugEl.innerHTML = '<strong>饮食分析：</strong><br>' + sug.text
             + sugRegenRow(rec.date, false, false, false);

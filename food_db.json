@@ -2388,12 +2388,12 @@
    ],
    "per100g": {
     "kcal": 480,
-    "protein": 5.0,
-    "fat": 22.0,
-    "carb": 64.0
+    "protein": 5,
+    "fat": 22,
+    "carb": 64
    },
    "sodium": 260,
-   "free_sugar": 27.0,
+   "free_sugar": 27,
    "precision": "standard",
    "source": "中国食物成分表（桃酥）",
    "note": "中式酥点，油和糖都高；半块约15g=72kcal"
@@ -2442,9 +2442,9 @@
    ],
    "per100g": {
     "kcal": 540,
-    "protein": 6.0,
-    "fat": 50.0,
-    "carb": 0.0
+    "protein": 6,
+    "fat": 50,
+    "carb": 0
    },
    "sodium": 60,
    "free_sugar": 0,
@@ -2461,9 +2461,9 @@
    ],
    "per100g": {
     "kcal": 250,
-    "protein": 8.0,
+    "protein": 8,
     "fat": 1.5,
-    "carb": 50.0
+    "carb": 50
    },
    "sodium": 300,
    "free_sugar": 0,
@@ -2496,9 +2496,9 @@
    ],
    "per100g": {
     "kcal": 150,
-    "protein": 19.0,
-    "fat": 8.0,
-    "carb": 1.0
+    "protein": 19,
+    "fat": 8,
+    "carb": 1
    },
    "sodium": 260,
    "free_sugar": 0,
@@ -2820,6 +2820,25 @@
     "咚咚面筋",
     "香辣面筋"
    ]
+  },
+  "恰巴塔面包": {
+   "name": "恰巴塔面包",
+   "per100g": {
+    "kcal": 271,
+    "protein": 10,
+    "fat": 3.9,
+    "carb": 52
+   },
+   "sodium": 350,
+   "free_sugar": 3.1,
+   "precision": "standard",
+   "source": "CoFID (UK) 11-969",
+   "alias": [
+    "恰巴塔",
+    "ciabatta",
+    "拖鞋面包"
+   ],
+   "note": "CoFID：每100g 271kcal P10 F3.9 C52 钠350 糖3.1；KPRO 三明治和恰巴塔三明治都用它"
   }
  }
 }

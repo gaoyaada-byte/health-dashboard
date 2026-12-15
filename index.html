@@ -1644,6 +1644,9 @@ function sugDataBlock(rec, ctx) {
 
 // 本次会话里已自动尝试过 AI 点评的日期（避免请求失败后每次渲染都重调、反复花钱）
 const sugTried = new Set();
+// 用户改克数时置 true：跳过「数据变了自动重生成点评」这一次
+// （用户 2026-12-15 明确要求：改份量要手动点「重新点评」，不要跟着调 API）
+let skipAutoSugOnce = false;
 let lastSugCtx = null;   // 最近一次渲染的建议上下文，供「重新点评」复用
 
 // 点评按钮。stale=数据已变，isOld=旧版风格（两者都会给提示文字，但内容保留不删）
@@ -2379,10 +2382,11 @@ document.addEventListener('click', e => {
         if (!ng || ng <= 0) { cell.innerHTML = oldHTML; return; }
         const done = updateItemGrams(currentDate, mealKey, idx, ng);
         if (!done) { cell.innerHTML = oldHTML; toast('这条解析不出克数，改不了'); return; }
-        renderDay(); renderTrend(); updateSyncBadge();
         // ★ 2026-12-15 用户改回：**改份量不自动点评**，要点「重新点评」才更新。
         //   理由：改一个数字就跟着调一次 API 太吵（一天改几次就是几次调用），
         //   而且她常常是「先把数字改对，再看点评」。只有**录入新食物**才自动点评。
+        skipAutoSugOnce = true;
+        renderDay(); renderTrend(); updateSyncBadge();
         if (!syncEnabled()) { toast(`已改为 ${ng}g，保存到本机（未开云同步）`); return; }
         toast('已修改，正在同步到云端…', 6000);
         try {
@@ -2641,17 +2645,27 @@ if (rec && getDSKey()) {
         sugEl.innerHTML = '<strong>饮食分析：</strong><br>' + cNow.html
             + sugRegenRow(rec.date, false, true, false);
     } else if (cNow && cNow.html) {
-        // ★ 数据改过（改克数、加删食物、改运动）或写法换版 → **立刻用规则引擎重算并展示**。
-        //   零成本：buildSuggestion 是纯本地规则，不调 DeepSeek，不花钱。
-        //   旧 AI 点评不再展示 —— 否则用户看到的是「数据明明变了、点评还是旧的」。
-        //   想要 AI 版可以点按钮（那一次才花钱）。
-        sugEl.innerHTML = '<strong>饮食分析：</strong><br>' + sug.text
-            + sugRegenRow(rec.date, false, true, false, '换成 AI 点评');
+        // ★ 2026-12-15 用户要求：「数据或运动有变动，你就应该生成新点评啊」
+        //   以前这里直接退回规则引擎（机械文案），用户很不满 —— 数据变了不代表分析该降级。
+        //   现在：先显示旧 AI 点评（比机械版有信息量），再**自动调一次**换成新的。
+        //   约束（避免乱花钱）：
+        //     ① 只在「今天」自动调，翻历史日期不调
+        //     ② 同一份数据（date+sig）只自动调一次，用 sugTried 去重
+        //     ③ 改克数时不调（skipAutoSugOnce，用户明确要求手动）
+        const autoKey = rec.date + '_' + sigNow;
+        const canAuto = !skipAutoSugOnce && currentDate === todayStr() && !sugTried.has(autoKey);
+        sugEl.innerHTML = '<strong>饮食分析：</strong><br>' + cNow.html
+            + sugRegenRow(rec.date, true, true, false, '重新点评');
+        if (canAuto) {
+            sugTried.add(autoKey);
+            runAiSuggestion(rec, sugCtx, sugEl, true);
+        }
     } else {
         sugEl.innerHTML = '<strong>饮食分析：</strong><br>' + sug.text
             + sugRegenRow(rec.date, false, false, false);
     }
 }
+skipAutoSugOnce = false;   // 只对「改克数」那一次生效，之后恢复自动
 } // ===== renderDay 结束 =====
 
 // ===== 日历 =====

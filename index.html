@@ -146,6 +146,17 @@
         }
         .src-user  { background: rgba(126, 230, 196, .34); color: var(--brand-deep); }  /* 你提供 */
         .src-table { background: var(--border); color: var(--text-3); }                 /* 权威成分表 */
+        /* 「今天」标记：休息日 / 中午运动 / 晚上运动（2026-12-16 用户要求） */
+        .day-type-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+        .day-type-label { font-size: 13px; color: var(--text-3); }
+        .day-type-btn {
+            padding: 5px 13px; border-radius: 16px; border: 1px solid var(--border);
+            background: #fff; font-size: 13px; cursor: pointer; color: var(--text-2);
+            font-family: inherit; transition: all .15s;
+        }
+        .day-type-btn:hover { border-color: var(--brand); color: var(--brand); }
+        .day-type-btn.active { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+        .day-type-hint { font-size: 12px; color: var(--text-3); }
         .src-est   { background: rgba(240, 168, 60, .18); color: #96620F; }             /* 我估算的 */
         .src-detail {
             display: none; font-size: 11px; color: var(--text-3); line-height: 1.6;
@@ -592,6 +603,13 @@
     <!-- ========== 当天运动记录 ========== -->
     <div class="card">
         <h2>当天运动记录</h2>
+        <div class="day-type-row" id="dayTypeRow">
+            <span class="day-type-label">今天</span>
+            <button class="day-type-btn" data-dt="rest">休息日</button>
+            <button class="day-type-btn" data-dt="noon">中午运动</button>
+            <button class="day-type-btn" data-dt="evening">晚上运动</button>
+            <span class="day-type-hint" id="dayTypeHint"></span>
+        </div>
         <div class="stats-row" id="exerciseStats"></div>
         <!-- 添加运动：选预设 + 填时长 → 自动估算，热量可改 -->
         <div class="ex-add">
@@ -1013,10 +1031,29 @@ const MEAL_SHARE = { breakfast: 0.25, lunch: 0.35, snack: 0.10, dinner: 0.30 };
 // 目标营养素：基础部分按「我的」里设的比例；**运动带来的额外热量**按 60%碳水 / 30%蛋白 / 10%脂肪 分配
 // （用户要求：运动消耗大部分用来补碳水，帮助恢复糖原，而不是全按固定比例摊）
 const EX_MACRO_SPLIT = { c: 0.60, p: 0.30, f: 0.10 };
-function macroTargets(targetIntake, exAdd) {
+
+// 「今天」标记（2026-12-16 用户定）：决定当天碳水目标
+//   休息日 → 碳水 110g
+//   中午/晚上运动 → 碳水 140g，且**运动那一餐的碳水:蛋白 = 2:1**
+// 蛋白仍按用户设定的比例算，脂肪 = 剩余热量 ÷ 9（碳水降了，脂肪额度就宽）
+const DAY_TYPE = {
+    rest:    { label: '休息日',   carb: 110 },
+    noon:    { label: '中午运动', carb: 140 },
+    evening: { label: '晚上运动', carb: 140 }
+};
+
+function macroTargets(targetIntake, exAdd, dayType) {
     const mp = Number(P.macro_p ?? 28), mf = Number(P.macro_f ?? 22), mc = Number(P.macro_c ?? 50);
     const e = Math.max(0, Number(exAdd) || 0);
     const base = Math.max(0, targetIntake - e);       // 目标摄入 − 运动加成 = 基础部分
+    const cfg = DAY_TYPE[dayType];
+    if (cfg) {
+        // 选了「今天」→ 碳水锁成固定值，蛋白照常按比例，脂肪吃剩余热量
+        const p = Math.round(base * mp / 100 / 4 + e * EX_MACRO_SPLIT.p / 4);
+        const c = cfg.carb;
+        const f = Math.max(0, Math.round((targetIntake - p * 4 - c * 4) / 9));
+        return { p, f, c };
+    }
     return {
         p: Math.round(base * mp / 100 / 4 + e * EX_MACRO_SPLIT.p / 4),
         f: Math.round(base * mf / 100 / 9 + e * EX_MACRO_SPLIT.f / 9),
@@ -1436,7 +1473,7 @@ function sugSignature(rec, ctx) {
 }
 // 建议文案的「风格版本」：改了写法 / 提示词就 +1，让旧缓存自动作废。
 // ⚠️ 不加这个的话，改完文案风格用户仍会看到缓存里的旧版文案（曾被用户指出「又回到上个版本」）
-const SUG_VER = 16;   // 14：蛋白二选一改为「鸡胸 / 麻辣烫牛肉」+ 主食二选一（米饭/玉米）
+const SUG_VER = 17;   // 14：蛋白二选一改为「鸡胸 / 麻辣烫牛肉」+ 主食二选一（米饭/玉米）
 
 // 缓存按「日期」存，并记下风格版本 + 当时的数据指纹（sig）。
 // ⚠️ 版本不符时**不要删**！那会丢掉用户已经付费生成过的内容（曾犯过这个错）。
@@ -1590,6 +1627,16 @@ function sugDataBlock(rec, ctx) {
     ];
     const L = [];
     L.push(`日期：${rec.date}`);
+    const dtType = (rec.exercise || {}).day_type;
+    const dtCfg = DAY_TYPE[dtType];
+    if (dtCfg) {
+        L.push(`今天是：${dtCfg.label}（碳水目标固定 ${dtCfg.carb}g，脂肪按剩余热量放宽）`);
+        if (dtCfg.carb === 140) {
+            L.push(`⚠️ 运动那餐按「碳水:蛋白 = 2:1」配（例：碳水 55g → 蛋白 25g），其余餐正常`);
+        }
+    } else {
+        L.push('今天：未标记休息日/运动日（按默认比例）');
+    }
     L.push(`全天目标：热量 ${targetIntake} kcal｜蛋白 ${pTarget}g｜脂肪 ${fTarget}g｜碳水 ${cTarget}g`);
     L.push(`各餐额度：早餐 ${Math.round(targetIntake*0.25)}｜午餐 ${Math.round(targetIntake*0.35)}｜加餐 ${Math.round(targetIntake*0.10)}｜晚餐 ${Math.round(targetIntake*0.30)}`);
     L.push('已记录：');
@@ -1704,7 +1751,7 @@ function sugCtxFor(rec) {
     const exFactor = Number(P.exercise_factor ?? 0.7);
     const targetDeficit = Number(P.target_deficit ?? (tdeeBase() - bmrValue()));
     const targetIntake = Math.round(tdeeBase() - targetDeficit + (ex.exercise_calories || 0) * exFactor);
-    const mt = macroTargets(targetIntake, (ex.exercise_calories || 0) * exFactor);
+    const mt = macroTargets(targetIntake, (ex.exercise_calories || 0) * exFactor, ex.day_type);
     return {
         dt: dt, targetIntake: targetIntake, tdee: tdee, targetDeficit: targetDeficit,
         remaining: targetIntake - dt.calories_in,
@@ -1787,6 +1834,10 @@ async function aiSuggestion(rec, ctx, force) {
         '11. **最近 3 天蛋白连续不足 → 说「连续 X 天蛋白不够」这种模式**，不要只点评今天',
         '12. **休息日 / 运动日区别对待**：没运动的日子可以说「主食可以少一点」；',
         '    有运动的日子**不要劝减碳水**，改成提醒补蛋白和水分',
+        '12b. **如果数据里标了「中午运动」或「晚上运动」**，运动那一餐必须按「碳水:蛋白 = 2:1」配',
+        '    （例：碳水 55g + 蛋白 25g）。用户 2026-12-16 定：运动餐碳水 55g / 蛋白 25g 是她的标准量',
+        '12c. **蛋白单餐 20-30g 就够**，不要因为「多了吸收不了」而压低 —— 20g 不是吸收上限，',
+        '    只是性价比最高的点（Trommelen 2023 显示 100g 仍能提高 MPS）。她 55kg，25g 正合适',
         '13. **★★ 只要建议里出现具体餐食，必须「蛋白二选一 + 主食二选一 + 营养合计」★★**',
         '    这是用户 2026-12-02 定死的格式，自己手写建议时也必须遵守（不只在给参考晚餐时）：',
         '    ✅ 正确：「蛋白二选一：香煎鸡胸 100g 或 瘦牛肉 100g + 白灼青菜 200g +',
@@ -1881,6 +1932,38 @@ function exApplyItems(rec, items) {
 }
 
 // 渲染运动清单（改时长 / 改热量 / 删）
+// 「今天」标记：休息日 / 中午运动 / 晚上运动（2026-12-16 用户要求）
+// 作用：决定当天碳水目标（休息 110g / 运动 140g），运动日还要按「运动餐碳水:蛋白=2:1」配餐
+function renderDayType(rec) {
+    const cur = (rec && rec.exercise && rec.exercise.day_type) || '';
+    document.querySelectorAll('#dayTypeRow .day-type-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.dt === cur);
+    });
+    const hint = document.getElementById('dayTypeHint');
+    if (hint) {
+        const cfg = DAY_TYPE[cur];
+        hint.textContent = cfg
+            ? `碳水目标 ${cfg.carb}g${cfg.carb === 140 ? '，运动那餐碳水:蛋白 2:1' : ''}`
+            : '不选就按默认比例';
+    }
+}
+
+// 点按钮 → 存进 rec.exercise.day_type，再点一次取消
+// ⚠️ 这里**不自动点评**：用户 2026-12-15 定「有且仅有页面录入食物才自动点评」
+document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('#dayTypeRow .day-type-btn');
+    if (!b) return;
+    const rec = getRecordByDate(currentDate) || seedRecord(currentDate);
+    if (!rec.exercise) rec.exercise = { steps: 0, type: '', extra_exercise: '', exercise_calories: 0 };
+    const dt = b.dataset.dt;
+    rec.exercise.day_type = (rec.exercise.day_type === dt) ? '' : dt;   // 再点一次取消
+    touchLocal(currentDate, rec);
+    renderDay(); renderTrend(); updateSyncBadge();
+    if (syncEnabled()) {
+        try { await flushToCloud(true); } catch (err) {}
+    }
+});
+
 function renderExerciseList(rec) {
     const el = document.getElementById('exList');
     if (!el) return;
@@ -2566,7 +2649,7 @@ const exFactor = Number(P.exercise_factor ?? 0.7);          // 运动计入比�
 const targetDeficit = Number(P.target_deficit ?? (tdeeBase() - bmrValue()));   // 目标缺口（可自行修改）
 const targetIntake = Math.round(tdeeBase() - targetDeficit + exerciseBonus * exFactor);
 // 运动带来的额外热量单独按 60%碳水/30%蛋白/10%脂肪 分配（见 macroTargets）
-const mt = macroTargets(targetIntake, exerciseBonus * exFactor);
+const mt = macroTargets(targetIntake, exerciseBonus * exFactor, ex.day_type);
 const pTarget = mt.p, fTarget = mt.f, cTarget = mt.c;
 const pRemain = Math.round(pTarget - dt.protein);
 const fRemain = Math.round(fTarget - dt.fat);
@@ -2614,6 +2697,7 @@ document.getElementById('exerciseStats').innerHTML = `
     <div class="stat-box"><div class="stat-value"><span class="num">${ex.exercise_calories || 0}</span><span class="unit">kcal</span></div><div class="stat-label">${exTypeLabel}</div></div>
     <div class="stat-box"><div class="stat-value"><span class="num">${tdee}</span><span class="unit">kcal</span></div><div class="stat-label">总消耗 TDEE</div></div>
 `;
+renderDayType(rec);        // 「今天」标记：休息日 / 中午运动 / 晚上运动
 renderExerciseList(rec);   // 运动清单（含改时长/改热量/删）
 
 // 建议：规则版先渲染；配了 API Key 再用 DeepSeek 生成「对话式」点评替换掉

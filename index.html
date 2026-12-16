@@ -1042,11 +1042,19 @@ const EX_MACRO_SPLIT = { c: 0.60, p: 0.30, f: 0.10 };
 //   休息日 → 碳水 110g
 //   中午/晚上运动 → 碳水 140g，且**运动那一餐的碳水:蛋白 = 2:1**
 // 蛋白仍按用户设定的比例算，脂肪 = 剩余热量 ÷ 9（碳水降了，脂肪额度就宽）
+// kcalDelta：相对「默认目标摄入」的调整量（2026-12-16 用户要求）
+//   休息日 −100（1200 → 1100）：不动就不消耗，少吃 100 更合理，脂肪额度也随之从 47g 降到 36g
+//   运动日不调：运动消耗已经通过 exercise_calories 加回去了
 const DAY_TYPE = {
-    rest:    { label: '休息日',   carb: 110 },
-    noon:    { label: '中午运动', carb: 140 },
-    evening: { label: '晚上运动', carb: 140 }
+    rest:    { label: '休息日',   carb: 110, kcalDelta: -100 },
+    noon:    { label: '中午运动', carb: 140, kcalDelta: 0 },
+    evening: { label: '晚上运动', carb: 140, kcalDelta: 0 }
 };
+
+function dayKcalDelta(dayType) {
+    const cfg = DAY_TYPE[dayType];
+    return cfg ? (cfg.kcalDelta || 0) : 0;
+}
 
 function macroTargets(targetIntake, exAdd, dayType) {
     const mp = Number(P.macro_p ?? 28), mf = Number(P.macro_f ?? 22), mc = Number(P.macro_c ?? 50);
@@ -1054,8 +1062,12 @@ function macroTargets(targetIntake, exAdd, dayType) {
     const base = Math.max(0, targetIntake - e);       // 目标摄入 − 运动加成 = 基础部分
     const cfg = DAY_TYPE[dayType];
     if (cfg) {
-        // 选了「今天」→ 碳水锁成固定值，蛋白照常按比例，脂肪吃剩余热量
-        const p = Math.round(base * mp / 100 / 4 + e * EX_MACRO_SPLIT.p / 4);
+        // 选了「今天」→ 碳水锁成固定值，脂肪吃剩余热量。
+        // ⚠️ 蛋白按「**未做模式调整**的目标热量」算（把 kcalDelta 加回去）：
+        //    2026-12-16 用户要求「休息日 1100，脂肪减少点」—— 减的是脂肪不是蛋白。
+        //    如果直接用 targetIntake=1100 算，蛋白会从 84 掉到 77，那不是她的意思。
+        const pBase = Math.max(0, targetIntake - (cfg.kcalDelta || 0) - e);
+        const p = Math.round(pBase * mp / 100 / 4 + e * EX_MACRO_SPLIT.p / 4);
         const c = cfg.carb;
         const f = Math.max(0, Math.round((targetIntake - p * 4 - c * 4) / 9));
         return { p, f, c };
@@ -1486,7 +1498,7 @@ function sugSignature(rec, ctx) {
 }
 // 建议文案的「风格版本」：改了写法 / 提示词就 +1，让旧缓存自动作废。
 // ⚠️ 不加这个的话，改完文案风格用户仍会看到缓存里的旧版文案（曾被用户指出「又回到上个版本」）
-const SUG_VER = 19;   // 14：蛋白二选一改为「鸡胸 / 麻辣烫牛肉」+ 主食二选一（米饭/玉米）
+const SUG_VER = 20;   // 14：蛋白二选一改为「鸡胸 / 麻辣烫牛肉」+ 主食二选一（米饭/玉米）
 
 // 缓存按「日期」存，并记下风格版本 + 当时的数据指纹（sig）。
 // ⚠️ 版本不符时**不要删**！那会丢掉用户已经付费生成过的内容（曾犯过这个错）。
@@ -1644,7 +1656,8 @@ function sugDataBlock(rec, ctx) {
     const dtCfg = DAY_TYPE[dtType];
     if (dtCfg) {
         const exMeal = dtType === 'noon' ? '午餐' : (dtType === 'evening' ? '晚餐' : null);
-        L.push(`今天是：${dtCfg.label}（碳水目标固定 ${dtCfg.carb}g，脂肪按剩余热量放宽）`);
+        L.push(`今天是：${dtCfg.label}（全天 ${targetIntake} kcal，碳水固定 ${dtCfg.carb}g，`
+            + `脂肪 = (${targetIntake} − 蛋白×4 − 碳水×4) ÷ 9 = ${fTarget}g）`);
         if (exMeal) {
             L.push(`⚠️ 运动餐 = ${exMeal}（用户在运动记录里选的这个模式），这一餐按「碳水:蛋白 = 2:1」配，其余餐正常`);
             L.push(`   标准量：${exMeal} 碳水 55g + 蛋白 25g（约 350 kcal）`);
@@ -1783,7 +1796,8 @@ function sugCtxFor(rec) {
     const ex = (rec && rec.exercise) || {steps:0, type:'', exercise_calories:0};
     const exFactor = Number(P.exercise_factor ?? 0.7);
     const targetDeficit = Number(P.target_deficit ?? (tdeeBase() - bmrValue()));
-    const targetIntake = Math.round(tdeeBase() - targetDeficit + (ex.exercise_calories || 0) * exFactor);
+    const targetIntake = Math.round(tdeeBase() - targetDeficit + (ex.exercise_calories || 0) * exFactor)
+        + dayKcalDelta(ex.day_type);
     const mt = macroTargets(targetIntake, (ex.exercise_calories || 0) * exFactor, ex.day_type);
     return {
         dt: dt, targetIntake: targetIntake, tdee: tdee, targetDeficit: targetDeficit,
@@ -1975,7 +1989,7 @@ function exApplyItems(rec, items) {
 // 渲染运动清单（改时长 / 改热量 / 删）
 // 「今天」标记：休息日 / 中午运动 / 晚上运动（2026-12-16 用户要求）
 // 作用：决定当天碳水目标（休息 110g / 运动 140g），运动日还要按「运动餐碳水:蛋白=2:1」配餐
-function renderDayType(rec) {
+function renderDayType(rec, targetIntake) {
     const cur = (rec && rec.exercise && rec.exercise.day_type) || '';
     document.querySelectorAll('#dayTypeRow .day-type-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.dt === cur);
@@ -1984,7 +1998,8 @@ function renderDayType(rec) {
     if (hint) {
         const cfg = DAY_TYPE[cur];
         hint.textContent = cfg
-            ? `碳水目标 ${cfg.carb}g${cfg.carb === 140 ? '，运动那餐碳水:蛋白 2:1' : ''}`
+            ? `${targetIntake ? '目标 ' + targetIntake + ' kcal · ' : ''}碳水 ${cfg.carb}g`
+              + (cfg.carb === 140 ? '，运动那餐碳水:蛋白 2:1' : '')
             : '不选就按默认比例';
     }
 }
@@ -2700,7 +2715,8 @@ const ex = rec?.exercise || {steps:0, type:'', exercise_calories:0};
 const exerciseBonus = ex.exercise_calories || 0;
 const exFactor = Number(P.exercise_factor ?? 0.7);          // 运动计入比例（默认70%）
 const targetDeficit = Number(P.target_deficit ?? (tdeeBase() - bmrValue()));   // 目标缺口（可自行修改）
-const targetIntake = Math.round(tdeeBase() - targetDeficit + exerciseBonus * exFactor);
+const targetIntake = Math.round(tdeeBase() - targetDeficit + exerciseBonus * exFactor)
+    + dayKcalDelta(ex.day_type);
 // 运动带来的额外热量单独按 60%碳水/30%蛋白/10%脂肪 分配（见 macroTargets）
 const mt = macroTargets(targetIntake, exerciseBonus * exFactor, ex.day_type);
 const pTarget = mt.p, fTarget = mt.f, cTarget = mt.c;
@@ -2750,7 +2766,7 @@ document.getElementById('exerciseStats').innerHTML = `
     <div class="stat-box"><div class="stat-value"><span class="num">${ex.exercise_calories || 0}</span><span class="unit">kcal</span></div><div class="stat-label">${exTypeLabel}</div></div>
     <div class="stat-box"><div class="stat-value"><span class="num">${tdee}</span><span class="unit">kcal</span></div><div class="stat-label">总消耗 TDEE</div></div>
 `;
-renderDayType(rec);        // 「今天」标记：休息日 / 中午运动 / 晚上运动
+renderDayType(rec, targetIntake);   // 「今天」标记：休息日 / 中午运动 / 晚上运动
 renderExerciseList(rec);   // 运动清单（含改时长/改热量/删）
 
 // 建议：规则版先渲染；配了 API Key 再用 DeepSeek 生成「对话式」点评替换掉

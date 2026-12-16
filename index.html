@@ -1464,7 +1464,12 @@ var aiSugToken = 0;
 function sugSignature(rec, ctx) {
     const sig = JSON.stringify([
         rec.date, ctx.dt, ctx.targetIntake,
-        Object.keys(rec.meals).map(k => {
+        // ⚠️ 用**固定顺序**，不要用 Object.keys(rec.meals) ——
+        //    本地暂存版本和云端版本的 meals 键顺序可能不同（recalcRecord 会重排），
+        //    同一份数据会算出两个不同的 sig。
+        //    真实事故：2026-12-16 点「休息日」后本机版本 sig=605850823，
+        //    刷新后云端版本 sig=207662097，点评明明一样却被判「不匹配」。
+        ['breakfast', 'lunch', 'snack', 'dinner'].map(k => {
             const m = rec.meals[k] || {};
             // ⚠️ 必须把每一项的克数**和营养值**都算进指纹。
             //    只算 name+amount 的话，改了某个食物的热量（比如节节糕 230→179kcal/100g）指纹不变，

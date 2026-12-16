@@ -859,6 +859,12 @@ function mergeRecord(local, cloud) {
     const le = local.exercise?.exercise_calories || 0;
     const ce = cloud.exercise?.exercise_calories || 0;
     out.exercise = JSON.parse(JSON.stringify(le > ce ? local.exercise : cloud.exercise));
+    // ★ 2026-12-16：「今天」标记（休息日/中午运动/晚上运动）和消耗无关，
+    //   上面整块取「消耗大的那份」会把它冲掉 —— 两边消耗都是 0 时必取 cloud，本机刚点的标记就丢了。
+    //   所以 day_type 单独保留：哪边有就用哪边（本机优先）。
+    const ld = local.exercise?.day_type, cd = cloud.exercise?.day_type;
+    if (ld || cd) out.exercise.day_type = ld || cd;
+    else delete out.exercise.day_type;
     return recalcRecord(out);
 }
 

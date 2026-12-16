@@ -1464,6 +1464,8 @@ var aiSugToken = 0;
 function sugSignature(rec, ctx) {
     const sig = JSON.stringify([
         rec.date, ctx.dt, ctx.targetIntake,
+        // 「今天模式」会影响碳水目标，必须进指纹 —— 否则改了模式点评还是旧的
+        (rec.exercise || {}).day_type || '',
         // ⚠️ 用**固定顺序**，不要用 Object.keys(rec.meals) ——
         //    本地暂存版本和云端版本的 meals 键顺序可能不同（recalcRecord 会重排），
         //    同一份数据会算出两个不同的 sig。
@@ -1484,7 +1486,7 @@ function sugSignature(rec, ctx) {
 }
 // 建议文案的「风格版本」：改了写法 / 提示词就 +1，让旧缓存自动作废。
 // ⚠️ 不加这个的话，改完文案风格用户仍会看到缓存里的旧版文案（曾被用户指出「又回到上个版本」）
-const SUG_VER = 17;   // 14：蛋白二选一改为「鸡胸 / 麻辣烫牛肉」+ 主食二选一（米饭/玉米）
+const SUG_VER = 18;   // 14：蛋白二选一改为「鸡胸 / 麻辣烫牛肉」+ 主食二选一（米饭/玉米）
 
 // 缓存按「日期」存，并记下风格版本 + 当时的数据指纹（sig）。
 // ⚠️ 版本不符时**不要删**！那会丢掉用户已经付费生成过的内容（曾犯过这个错）。
@@ -1641,9 +1643,11 @@ function sugDataBlock(rec, ctx) {
     const dtType = (rec.exercise || {}).day_type;
     const dtCfg = DAY_TYPE[dtType];
     if (dtCfg) {
+        const exMeal = dtType === 'noon' ? '午餐' : (dtType === 'evening' ? '晚餐' : null);
         L.push(`今天是：${dtCfg.label}（碳水目标固定 ${dtCfg.carb}g，脂肪按剩余热量放宽）`);
-        if (dtCfg.carb === 140) {
-            L.push(`⚠️ 运动那餐按「碳水:蛋白 = 2:1」配（例：碳水 55g → 蛋白 25g），其余餐正常`);
+        if (exMeal) {
+            L.push(`⚠️ 运动餐 = ${exMeal}（用户在运动记录里选的这个模式），这一餐按「碳水:蛋白 = 2:1」配，其余餐正常`);
+            L.push(`   标准量：${exMeal} 碳水 55g + 蛋白 25g（约 350 kcal）`);
         }
     } else {
         L.push('今天：未标记休息日/运动日（按默认比例）');
@@ -1740,6 +1744,16 @@ async function runAiSuggestion(rec, ctx, el, force) {
 // 用户刚录入 / 改了食物 → 自动重新点评一次。
 // 这是「用户预期的花费」；渲染、翻日期、刷新都不会触发它。
 // 调用前需先 renderDay()（它会刷新 lastSugCtx）。
+// 自动点评的触发条件（2026-12-16 用户定）：
+//   必须「早餐已记录」+「今天的模式（休息日/中午运动/晚上运动）已选」，两个都齐才点评。
+//   理由：只有这时候才有完整的分配依据（全天碳水目标、哪一餐是运动餐）。
+function canAutoSuggest(rec) {
+    if (!rec) return false;
+    const bf = ((rec.meals || {}).breakfast?.items || []).length;
+    const dt = (rec.exercise || {}).day_type;
+    return bf > 0 && !!dt;
+}
+
 function autoSuggestAfterRecord(mealKey) {
     if (!getDSKey() || !lastSugCtx) return;
     if (!getAutoSug()) return;                     // 用户在「技术配置」里关掉了自动点评
@@ -1751,6 +1765,14 @@ function autoSuggestAfterRecord(mealKey) {
     const rec = getRecordByDate(currentDate);
     const el = document.getElementById('dailySuggestion');
     if (!rec || !el) return;
+    // ★ 2026-12-16：条件不齐就**不点评**，但要告诉用户还差什么（否则以为坏了）
+    if (!canAutoSuggest(rec)) {
+        const hasBf = ((rec.meals || {}).breakfast?.items || []).length > 0;
+        const hasType = !!(rec.exercise || {}).day_type;
+        if (!hasBf) toast('记完早餐、并选好今天模式后，才会自动生成点评');
+        else if (!hasType) toast('选一下今天「休息日 / 中午运动 / 晚上运动」，就会生成点评');
+        return;
+    }
     runAiSuggestion(rec, lastSugCtx, el, true);
 }
 
@@ -1845,8 +1867,10 @@ async function aiSuggestion(rec, ctx, force) {
         '11. **最近 3 天蛋白连续不足 → 说「连续 X 天蛋白不够」这种模式**，不要只点评今天',
         '12. **休息日 / 运动日区别对待**：没运动的日子可以说「主食可以少一点」；',
         '    有运动的日子**不要劝减碳水**，改成提醒补蛋白和水分',
-        '12b. **如果数据里标了「中午运动」或「晚上运动」**，运动那一餐必须按「碳水:蛋白 = 2:1」配',
-        '    （例：碳水 55g + 蛋白 25g）。用户 2026-12-16 定：运动餐碳水 55g / 蛋白 25g 是她的标准量',
+        '12b. **运动餐是哪一餐，由「今天模式」决定**（用户在运动记录里点的）：',
+        '    「中午运动」→ **午餐**是运动餐；「晚上运动」→ **晚餐**是运动餐。',
+        '    运动餐必须按「碳水:蛋白 = 2:1」配（标准量：碳水 55g + 蛋白 25g，约 350 kcal），其余餐正常配。',
+        '    ❌ 不要自己猜哪一餐运动，数据块里已经写明「运动餐 = 午餐/晚餐」',
         '12c. **蛋白单餐 20-30g 就够**，不要因为「多了吸收不了」而压低 —— 20g 不是吸收上限，',
         '    只是性价比最高的点（Trommelen 2023 显示 100g 仍能提高 MPS）。她 55kg，25g 正合适',
         '13. **★★ 只要建议里出现具体餐食，必须「蛋白二选一 + 主食二选一 + 营养合计」★★**',
@@ -1970,6 +1994,18 @@ document.addEventListener('click', async e => {
     rec.exercise.day_type = (rec.exercise.day_type === dt) ? '' : dt;   // 再点一次取消
     touchLocal(currentDate, rec);
     renderDay(); renderTrend(); updateSyncBadge();
+    // ★ 2026-12-16：选完模式后，如果早餐也录了 → 立刻生成一次点评
+    //   （用户原话：「必须要录完早餐 + 选完今天的模式才自动生成点评」）
+    //   用 sugTried 按 date+sig 去重，重复点按钮不会重复花钱。
+    if (canAutoSuggest(rec) && getDSKey() && getAutoSug()) {
+        const el = document.getElementById('dailySuggestion');
+        const ctx = sugCtxFor(rec);
+        const key = rec.date + '_' + sugSignature(rec, ctx);
+        if (el && !sugTried.has(key)) {
+            sugTried.add(key);
+            runAiSuggestion(rec, ctx, el, true);
+        }
+    }
     if (syncEnabled()) {
         try { await flushToCloud(true); } catch (err) {}
     }

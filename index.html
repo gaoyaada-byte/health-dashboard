@@ -2368,6 +2368,10 @@ const SRC_BADGE = {
     standard:  { label: '权威库', cls: 'src-table', desc: '权威成分表' },
     estimated: { label: '估算',   cls: 'src-est',   desc: '按常见做法估算' }
 };
+// 「是否估算」：standard=权威库、verified/exact=品牌库 都算有来源；只有 estimated / 未知才算估算
+// ⚠️ 2026-12-19 用户反馈「为什么识别全部是估算」：预览页原来只豁免 standard，
+//    把品牌库的 verified/exact 也标成了「估算」（模型明明命中了库）
+function isEstPrec(p) { return !(p === 'standard' || p === 'verified' || p === 'exact'); }
 function escAttr(s) {
     return String(s == null ? '' : s)
         .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -3674,6 +3678,12 @@ function compactFoodDb() {
     //    云端 custom_foods（页面可编辑）和 food_db.json（随发布走的只读库）。
     //    两边都推给模型会出现同名两行，模型可能取到旧的那条。所以自定义优先、同名跳过。
     const seen = new Set();
+    // 份量换算（袋=25g 等）也带上：用户说「1袋吉零」时模型才能折算成 25g（原来没带，模型一律猜 30g）
+    const unitStr = f => {
+        const u = f.units || {};
+        const ks = Object.keys(u).filter(k => Number(u[k]) > 0).slice(0, 3);
+        return ks.length ? '|' + ks.map(k => `${k}=${u[k]}g`).join(',') : '';
+    };
     Object.values(CUSTOM_FOODS || {}).forEach(f => {
         const p = f.per100g || {};
         const nm = String(f.name || '');
@@ -3683,7 +3693,7 @@ function compactFoodDb() {
         //    结果把「萨瓦迪卡小轻盒」认成了「芝芝葱葱小轻盒」（都带「小轻盒」）。
         //    有了别名，「鲜在」「xz鸡肉肠」这类简称也能精确命中。
         const al = (f.alias || []).filter(a => a && a !== nm).slice(0, 4).join('/');
-        rows.push(`${nm}${al ? '(' + al + ')' : ''}|${p.kcal}|${p.protein}|${p.fat}|${p.carb}|${f.precision || 'verified'}`);
+        rows.push(`${nm}${al ? '(' + al + ')' : ''}|${p.kcal}|${p.protein}|${p.fat}|${p.carb}|${f.precision || 'verified'}${unitStr(f)}`);
     });
     if (FOOD_DB && FOOD_DB.foods) {
         Object.values(FOOD_DB.foods).forEach(f => {
@@ -3691,7 +3701,7 @@ function compactFoodDb() {
             if (seen.has(nm)) return;          // 自定义库里已有同名 → 跳过
             const p = f.per100g || {};
             const al = (f.alias || []).filter(a => a !== nm).slice(0, 3).join('/');
-            rows.push(`${nm}${al ? '(' + al + ')' : ''}|${p.kcal}|${p.protein}|${p.fat}|${p.carb}|${f.precision || 'standard'}`);
+            rows.push(`${nm}${al ? '(' + al + ')' : ''}|${p.kcal}|${p.protein}|${p.fat}|${p.carb}|${f.precision || 'standard'}${unitStr(f)}`);
         });
     }
     return rows.length ? rows.join('\n') : '（食物库未加载，请用常识估算）';
@@ -3786,7 +3796,7 @@ async function analyzeText(text, mealCn, autoMeal) {
     const sys = [
         '你是营养师助手，把用户的饮食描述解析成结构化数据。',
         '',
-        '【食物库】格式：名称(别名)|热量kcal|蛋白g|脂肪g|碳水g|可信度 —— 均为每100g',
+        '【食物库】格式：名称(别名)|热量kcal|蛋白g|脂肪g|碳水g|可信度(|袋=25g 份量换算) —— 均为每100g；行末「袋=25g」表示 1袋=25g，用户说「1袋/1条」时按它折算克数',
         compactFoodDb(),
         '',
         '【★★ 食物库只能在下面两种情况下用，其他一律不许套 ★★】',
@@ -3870,6 +3880,10 @@ async function analyzeText(text, mealCn, autoMeal) {
         '1. 按上面 A/B/C 判断能不能用食物库。用库的填 "standard"（品牌食品填 "verified"），不用库的填 "estimated"',
         '   ⚠️ 用户描述了做法/状态（「干爽不油」「少油」「清汤」「水煮」）时，必须相应调整热量与脂肪，不要照搬库里的一般值。',
         '   例：鸡油饭一般 185kcal/100g，"干爽不油"应约 140-150kcal/100g、脂肪 2-3g。',
+        '1b. **用户说「1袋/1条/1根/1瓶」时：食物库行末若有「袋=25g」这类份量换算，必须按它折算克数**',
+        '    （例：1袋吉零豆浆粉=25g，不是 30g；1袋爱沃黑豆可可粉=20g）；没有标份量的才按常识估。',
+        '1c. **用户文字里直接给了包装营养数据（如「林妹妹辣条13g（100g，1888kj，p9.7，f22.9，c51.5）」）→ 以用户给的为准**：',
+        '    kJ÷4.184=kcal，热量和三项宏量都按这组数折算，precision 填 "verified"；**不要混用食物库里的 kcal**（曾把库里 544 和用户给的宏量拼在一起）。',
         '2. 库里没有的、或者属于 C 类的复合菜，用你的知识按常见做法整体估算，precision 填 "estimated"',
         '3. **★★ amount 字段只允许写「纯数字 + g 或 ml」，不许有任何其他文字 ★★**',
         '   ✅ 对：`50g`、`230ml`、`100g`、`150g`',
@@ -3971,7 +3985,7 @@ async function analyzePhoto(dataUrls, extraText) {
         '    例：蓝莓 100g 总糖 14.5g 但 free_sugar = 0；加糖酸奶按配料表糖量',
         '  ⚠️ 这两个字段宁可按常见值给个数，也不要空着',
         '',
-        '【食物库】格式：名称(别名)|热量kcal|蛋白g|脂肪g|碳水g|可信度 —— 均为每100g',
+        '【食物库】格式：名称(别名)|热量kcal|蛋白g|脂肪g|碳水g|可信度(|袋=25g 份量换算) —— 均为每100g；行末「袋=25g」表示 1袋=25g，用户说「1袋/1条」时按它折算克数',
         compactFoodDb(),
         '',
         '【★★ 食物库只能在下面两种情况下用，其他一律不许套 ★★】',
@@ -4049,6 +4063,9 @@ async function analyzePhoto(dataUrls, extraText) {
         '1. 按上面 A/B/C 判断能不能用食物库。用库的 precision 填 "standard"（品牌食品填 "verified"），不用库的填 "estimated"',
         '   ⚠️ 用户补充说明了做法/状态（「干爽不油」「少油」「清汤」「水煮」）时，必须相应调整热量与脂肪，**不要照搬库里的一般值**。',
         '   例：鸡油饭一般 185kcal/100g，"干爽不油"应约 140-150kcal/100g、脂肪 2-3g。',
+        '1b. **用户说「1袋/1条/1根/1瓶」时：食物库行末若有「袋=25g」这类份量换算，必须按它折算克数**；没有标份量的才按常识估。',
+        '1c. **用户直接给了包装营养数据（如「林妹妹辣条13g（100g，1888kj，p9.7，f22.9，c51.5）」）→ 以用户给的为准**：',
+        '    kJ÷4.184=kcal，热量和三项宏量都按这组数折算，precision 填 "verified"；**不要混用食物库里的 kcal**。',
         '2. 库里没有的、或属于 C 类的复合菜，用你的知识按常见做法整体估算 per100g，precision 填 "estimated"',
         '   **★★ amount 字段只允许写「纯数字 + g 或 ml」，不许有任何其他文字 ★★**',
         '   ✅ 对：`50g`、`230ml`、`100g`；❌ 错：`1个(50g)`、`1瓶(230g)`、`100g（可食部）`、`323g带芯`、`1份(约250g饭)`',
@@ -4263,7 +4280,7 @@ function renderQmPreview() {
     const el = document.getElementById('qmPreview');
     if (!qmPending || !qmPending.length) { el.innerHTML = ''; return; }
     const t = qmTotals();
-    const est = qmPending.filter(i => i.precision !== 'standard').length;
+    const est = qmPending.filter(i => isEstPrec(i.precision)).length;
     const num = (cls, idx, val, w, step) =>
         `<input class="qm-input ${cls}" data-i="${idx}" type="number" min="0"${step ? ` step="${step}"` : ''}
             style="padding:3px 5px;font-size:12px;width:${w}px;" value="${val}">`;
@@ -4280,7 +4297,7 @@ function renderQmPreview() {
     const rows = qmPending.map((i, idx) => `<tr>
         ${mealSel(idx)}
         <td><input class="qm-input qq-name" data-i="${idx}"
-             style="padding:3px 5px;font-size:12px;width:118px;" value="${escAttr(i.name)}">${i.precision === 'standard' ? '' : '<span class="qm-tag"> 估算</span>'}</td>
+             style="padding:3px 5px;font-size:12px;width:118px;" value="${escAttr(i.name)}">${isEstPrec(i.precision) ? '<span class="qm-tag"> 估算</span>' : ''}</td>
         <td><input class="qm-input qq-amount" data-i="${idx}"
              style="padding:3px 5px;font-size:12px;width:78px;" value="${escAttr(i.amount)}"></td>
         <td>${num('qq-k', idx, Math.round(i.calories), 58, 5)}</td>
@@ -4544,7 +4561,7 @@ function renderPhotoPreview() {
     const el = document.getElementById('qmPreview');
     if (!photoItems.length) { el.innerHTML = ''; return; }
     const t = photoTotals();
-    const est = photoItems.filter(i => i.precision !== 'standard').length;
+    const est = photoItems.filter(i => isEstPrec(i.precision)).length;
 
     const rows = photoItems.map((i, idx) => {
         const c = photoRowCalc(i);

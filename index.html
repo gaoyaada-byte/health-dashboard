@@ -4140,12 +4140,17 @@ function recomputeLocal(rec) {
         mm.total_protein = r1(mm.items.reduce((s, i) => s + (i.protein || 0), 0));
         mm.total_fat = r1(mm.items.reduce((s, i) => s + (i.fat || 0), 0));
         mm.total_carb = r1(mm.items.reduce((s, i) => s + (i.carb || 0), 0));
+        // ⚠️ 钠/游离糖也要写：sig 里包含 daily_total，字段数不同会算出两个 sig（2026-12-19 事故）
+        mm.total_sodium = mm.items.reduce((s, i) => s + (i.sodium || 0), 0);
+        mm.total_free_sugar = r1(mm.items.reduce((s, i) => s + (i.free_sugar || 0), 0));
     });
     rec.daily_total = {
         calories_in: Math.round(MEAL_KEYS.reduce((s, m) => s + rec.meals[m].total_calories, 0)),
         protein: r1(MEAL_KEYS.reduce((s, m) => s + rec.meals[m].total_protein, 0)),
         fat: r1(MEAL_KEYS.reduce((s, m) => s + rec.meals[m].total_fat, 0)),
-        carb: r1(MEAL_KEYS.reduce((s, m) => s + rec.meals[m].total_carb, 0))
+        carb: r1(MEAL_KEYS.reduce((s, m) => s + rec.meals[m].total_carb, 0)),
+        sodium: MEAL_KEYS.reduce((s, m) => s + (rec.meals[m].total_sodium || 0), 0),
+        free_sugar: r1(MEAL_KEYS.reduce((s, m) => s + (rec.meals[m].total_free_sugar || 0), 0))
     };
     return rec;
 }

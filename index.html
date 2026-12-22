@@ -1260,24 +1260,29 @@ function suggestCombo(pLeft, fLeft, cLeft, calLeft, mode) {
     };
 }
 
-// 运动餐（碳水:蛋白 = 2:1）的标准搭配 —— 2026-12-22 用户要求「运动餐也要给具体食物」。
-//   标准量：碳水 55g + 蛋白 25g（约 350 kcal）；蛋白二选一 + 主食二选一，合计按「白米饭」那版算。
+// 运动餐（碳水:蛋白 = 2:1）的标准搭配 —— 2026-12-22 用户要求「运动餐也要给具体食物」+「也要有蔬菜」。
+//   标准量：碳水 55g + 蛋白 25g（约 350 kcal）；蛋白二选一 + 蔬菜 150g + 主食二选一，合计按「白米饭」那版算。
 function suggestExCombo() {
     const r10 = v => Math.max(0, Math.round(v / 10) * 10);
+    const r5  = v => Math.max(0, Math.round(v / 5) * 5);
     const P0 = COMBO_PROTEIN[0], P1 = COMBO_PROTEIN[1];   // 香煎鸡胸 / 麻辣烫牛肉
     const rice = COMBO_CARB[0], corn = COMBO_CARB[1];      // 白米饭 / 水煮甜玉米
-    const riceG = r10(55 / (rice.c / 100));                        // 210g
-    const cornEdible = r10(55 / (corn.c / 100));                   // 可食部 240g
-    const cornG = r10(cornEdible / corn.coreRate);                 // 带芯 370g
-    const pNeed = Math.max(0, 25 - rice.p * riceG / 100);          // 扣掉米饭自带的蛋白
-    const g0 = r10(pNeed / (P0.p / 100));                          // 鸡胸 80g
-    const g1 = r10(pNeed / (P1.p / 100));                          // 牛肉 100g
-    const kcal = g0 * P0.kcal / 100 + riceG * rice.kcal / 100;
-    const pp = g0 * P0.p / 100 + riceG * rice.p / 100;
-    const ff = g0 * P0.f / 100 + riceG * rice.f / 100;
-    const cc = g0 * P0.c / 100 + riceG * rice.c / 100;
+    const V = COMBO_VEG;                                   // 蒜蓉炒青菜
+    const vegG = 150;
+    const vegC = V.c * vegG / 100;                                 // 6.9g 碳水
+    const vegP = V.p * vegG / 100;                                 // 2.25g 蛋白
+    const riceG = r10((55 - vegC) / (rice.c / 100));               // 190g
+    const cornEdible = r10((55 - vegC) / (corn.c / 100));          // 可食部 210g
+    const cornG = r10(cornEdible / corn.coreRate);                 // 带芯 320g
+    const pNeed = Math.max(0, 25 - rice.p * riceG / 100 - vegP);   // 扣掉主食和青菜自带的蛋白
+    const g0 = r5(pNeed / (P0.p / 100));                           // 鸡胸 75g
+    const g1 = r5(pNeed / (P1.p / 100));                           // 牛肉 90g
+    const kcal = g0 * P0.kcal / 100 + vegG * V.kcal / 100 + riceG * rice.kcal / 100;
+    const pp = g0 * P0.p / 100 + vegP + riceG * rice.p / 100;
+    const ff = g0 * P0.f / 100 + vegG * V.f / 100 + riceG * rice.f / 100;
+    const cc = g0 * P0.c / 100 + vegC + riceG * rice.c / 100;
     return {
-        text: `蛋白二选一：${P0.dish} ${g0}g 或 ${P1.dish} ${g1}g + 主食二选一：${rice.dish} ${riceG}g 或 ${corn.dish} ${cornG}g带芯`,
+        text: `蛋白二选一：${P0.dish} ${g0}g 或 ${P1.dish} ${g1}g + ${V.dish} ${vegG}g + 主食二选一：${rice.dish} ${riceG}g 或 ${corn.dish} ${cornG}g带芯`,
         kcal: Math.round(kcal), p: Math.round(pp), f: Math.round(ff), c: Math.round(cc)
     };
 }
@@ -1520,7 +1525,7 @@ function sugSignature(rec, ctx) {
 }
 // 建议文案的「风格版本」：改了写法 / 提示词就 +1，让旧缓存自动作废。
 // ⚠️ 不加这个的话，改完文案风格用户仍会看到缓存里的旧版文案（曾被用户指出「又回到上个版本」）
-const SUG_VER = 24;   // 24：运动日运动餐也要给具体食物（suggestExCombo），两餐都带搭配
+const SUG_VER = 25;   // 25：运动餐标准搭配补上蔬菜（蛋白二选一 + 青菜 150g + 主食二选一）
 
 // 缓存按「日期」存，并记下风格版本 + 当时的数据指纹（sig）。
 // ⚠️ 版本不符时**不要删**！那会丢掉用户已经付费生成过的内容（曾犯过这个错）。
@@ -1927,8 +1932,9 @@ async function aiSuggestion(rec, ctx, force) {
         '    ❌ 不要自己猜哪一餐运动，数据块里已经写明「运动餐 = 午餐/晚餐」',
         '12d. **★★ 运动日：两餐都要给具体搭配（运动餐 + 另一餐）★★**',
         '    「晚上运动」→ 晚餐是运动餐；「中午运动」→ 午餐是运动餐。',
-        '    ① 运动餐按「碳水:蛋白 = 2:1」标准量，**也要给具体食物**：直接用数据块里的「运动餐标准搭配」',
-        '       （蛋白二选一 + 主食二选一 + 营养合计）；❌ 不要只写「固定按 2:1（约 350 kcal）」不给食物（2026-12-22 用户追问「具体怎么吃没有食物建议」）。',
+        '    ① 运动餐按「碳水:蛋白 = 2:1」标准量，**也要给具体食物（蛋白二选一 + 蔬菜 150g + 主食二选一 + 营养合计）**：',
+        '       直接用数据块里的「运动餐标准搭配」；❌ 不要只写「固定按 2:1（约 350 kcal）」不给食物（2026-12-22 用户追问「具体怎么吃没有食物建议」），',
+        '       ❌ 也不要漏掉蔬菜（同日用户追问「运动餐就不用加蔬菜啦？」）',
         '    ② 另一餐（还没记的那顿）**必须**按「剩余 − 运动餐标准量」给具体搭配，数据块里已算好「参考午餐 / 参考晚餐」。',
         '    ❌ 错误（2026-12-22 用户指出）：只写「午餐正常配，晚餐是运动餐，按 2:1 吃 —— …」，午餐没给任何搭配',
         '    ✅ 正确：「建议：午餐按剩余配 —— 蛋白二选一：… + 主食二选一：…（合计 P… / C… / F…，约 … kcal）；晚餐是运动餐，按 2:1 —— 蛋白二选一：… + 主食二选一：…（合计 P… / C… / F…，约 … kcal）」',

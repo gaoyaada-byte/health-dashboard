@@ -1498,7 +1498,7 @@ function sugSignature(rec, ctx) {
 }
 // 建议文案的「风格版本」：改了写法 / 提示词就 +1，让旧缓存自动作废。
 // ⚠️ 不加这个的话，改完文案风格用户仍会看到缓存里的旧版文案（曾被用户指出「又回到上个版本」）
-const SUG_VER = 22;   // 22：点评不复述目标/已记/剩余（页面已有进度条）；下一餐搭配要按剩余额度配满
+const SUG_VER = 23;   // 23：运动日运动餐固定（2:1 标准量），另一餐必须按「剩余 − 运动餐标准量」给具体搭配
 
 // 缓存按「日期」存，并记下风格版本 + 当时的数据指纹（sig）。
 // ⚠️ 版本不符时**不要删**！那会丢掉用户已经付费生成过的内容（曾犯过这个错）。
@@ -1706,7 +1706,23 @@ function sugDataBlock(rec, ctx) {
     const pL = Math.round(pTarget - dt.protein);
     const fL = Math.round(fTarget - dt.fat);
     const cL = Math.round(cTarget - dt.carb);
-    if (pendKeys.length === 1 && pendKeys[0].key === 'dinner' && remaining > 60) {
+    // ★ 2026-12-22 用户要求：运动日（晚上/中午运动）→ 运动餐固定按「碳水:蛋白 = 2:1」标准量，
+    //   另一餐（如晚上运动时的午餐）必须按「剩余 − 运动餐标准量」给具体搭配，不能只写「正常配」。
+    const EX_STD = { kcal: 350, p: 25, f: 3.5, c: 55 };   // 运动餐标准量：碳水 55g + 蛋白 25g
+    const exKey = dtType === 'evening' ? 'dinner' : (dtType === 'noon' ? 'lunch' : null);
+    const exName = exKey === 'dinner' ? '晚餐' : (exKey === 'lunch' ? '午餐' : '');
+    const exPending = exKey && pendKeys.some(m => m.key === exKey);
+    const otherPending = exPending ? pendKeys.filter(m => m.key !== exKey) : [];
+    if (exPending && otherPending.length === 1 && (remaining - EX_STD.kcal) > 60) {
+        const other = otherPending[0];
+        const cb = suggestCombo(pL - EX_STD.p, fL - EX_STD.f, cL - EX_STD.c, remaining - EX_STD.kcal);
+        if (cb) {
+            L.push('');
+            L.push(`【运动日：${exName}是运动餐，固定按「碳水:蛋白 = 2:1」标准量（P${EX_STD.p} / C${EX_STD.c} / F${EX_STD.f}，约 ${EX_STD.kcal} kcal）】`);
+            L.push(`【下面给了一份「参考${other.name}」，已扣掉运动餐标准量；合进最后的「建议」那一行，不要另起一行】`);
+            L.push(`参考${other.name}：${cb.text}（合计 P${cb.p}g / C${cb.c}g / F${cb.f}g，约 ${cb.kcal} kcal）`);
+        }
+    } else if (pendKeys.length === 1 && pendKeys[0].key === 'dinner' && remaining > 60) {
         const cb = suggestCombo(pL, fL, cL, remaining);
         if (cb) {
             L.push('');
@@ -1872,7 +1888,7 @@ async function aiSuggestion(rec, ctx, force) {
         '7. 最后一行以「<b>建议</b>：」开头（**「建议」两个字必须加粗**），一句话说清该吃什么。',
         '   **全天已记完时说的是「明天」—— 一天都过完了就绝不能再提「晚餐」；要提今天还能吃点什么，只能说「加餐」**',
         '   **没偏差就别硬写建议，宁可不写**',
-        '8. 如果下面给了「参考晚餐」，**不要另起一行**，直接合进「建议」这一行；',
+        '8. 如果下面给了「参考晚餐」/「参考午餐」，**不要另起一行**，直接合进「建议」这一行；',
         '   **并且必须在菜名后面带上营养合计**，格式固定：「（合计 P30g / C40g / F8g，约 450 kcal）」',
         '   例：「建议：晚餐就按这个吃 —— 白灼虾200g + 白灼青菜200g + 米饭100g（合计 P38g / C32g / F4g，约 340 kcal）。」',
         '9. 不要 emoji、不要 Markdown 列表；用 <br> 分段；**总共 2-4 行，越短越好**；不写空话',
@@ -1885,6 +1901,13 @@ async function aiSuggestion(rec, ctx, force) {
         '    「中午运动」→ **午餐**是运动餐；「晚上运动」→ **晚餐**是运动餐。',
         '    运动餐必须按「碳水:蛋白 = 2:1」配（标准量：碳水 55g + 蛋白 25g，约 350 kcal），其余餐正常配。',
         '    ❌ 不要自己猜哪一餐运动，数据块里已经写明「运动餐 = 午餐/晚餐」',
+        '12d. **★★ 运动日：运动餐固定、另一餐必须给具体搭配 ★★**',
+        '    「晚上运动」→ 晚餐是运动餐；「中午运动」→ 午餐是运动餐。运动餐固定按「碳水:蛋白 = 2:1」标准量',
+        '    （P25 / C55 / F3.5，约 350 kcal），**不用再给运动餐搭配**。',
+        '    另一餐（还没记的那顿）**必须**按「剩余 − 运动餐标准量」给具体搭配（蛋白二选一 + 主食二选一 + 营养合计），',
+        '    数据块里已经算好「参考午餐 / 参考晚餐」，直接用。',
+        '    ❌ 错误（2026-12-22 用户指出）：只写「午餐正常配，晚餐是运动餐，按 2:1 吃 —— …」，午餐没给任何搭配',
+        '    ✅ 正确：「建议：晚餐是运动餐，固定按碳水:蛋白 2:1（约 350 kcal）；午餐按剩余配 —— 蛋白二选一：… + 主食二选一：…（合计 P… / C… / F…，约 … kcal）」',
         '12c. **蛋白单餐 20-30g 就够**，不要因为「多了吸收不了」而压低 —— 20g 不是吸收上限，',
         '    只是性价比最高的点（Trommelen 2023 显示 100g 仍能提高 MPS）。她 55kg，25g 正合适',
         '14. **★★ 建议必须按「当前剩余额度」来，不要一律保守 ★★**',

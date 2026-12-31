@@ -1796,6 +1796,9 @@ async function runAiSuggestion(rec, ctx, el, force) {
         // 失败：保留规则版，但给出「重新点评」按钮方便重试（不自动重试，避免反复花钱）
         el.innerHTML = '<strong>饮食分析：</strong><br>' + buildSuggestion(rec, ctx).text
             + sugRegenRow(rec.date, false, false, false);
+        // ★ 2026-12-31：以前失败是**静默**的 —— 用户选了模式后看到的还是规则版文案，
+        //   以为「点评没变/坏了」。现在明确提示，并让她可以点「重新点评」重试。
+        try { toast('AI 点评没生成成功：' + ((e && e.message) || '网络/接口错误') + '，可点「重新点评」重试'); } catch (x) {}
     }
 }
 
